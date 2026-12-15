@@ -19,6 +19,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Stepper } from '@/components/ui/Stepper';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextField } from '@/components/ui/TextField';
 import {
   addAbsence,
@@ -28,16 +29,17 @@ import {
   deleteSubject,
   getSubjectWithData,
   setAbsenceMadeUp,
+  setGradingMode,
   updateSubject,
   type SubjectWithData,
 } from '@/db/subjects';
 import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { formatNumber, summarizeSubject, type SubjectSummary } from '@/lib/calc';
+import { formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { subjectLine } from '@/lib/messages';
-import type { Assessment } from '@/lib/types';
+import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
 import { useColors } from '@/theme/colors';
 import { enterUp } from '@/theme/motion';
 
@@ -73,7 +75,7 @@ export function SubjectDetailScreen({ id }: { id: number }) {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'points', label: 'Punkty' },
+            { value: 'points', label: subject.gradingMode === 'grades' ? 'Oceny' : 'Punkty' },
             { value: 'absences', label: 'Nieobecności' },
             { value: 'settings', label: 'Ustawienia' },
           ]}
@@ -92,7 +94,13 @@ export function SubjectDetailScreen({ id }: { id: number }) {
 
 function Overview({ summary }: { summary: SubjectSummary }) {
   const c = useColors();
-  const { points: p, absences: a } = summary;
+  const { points: p, grades: g, absences: a } = summary;
+  const scoreColor =
+    summary.scoreStatus === 'impossible' || summary.scoreStatus === 'danger'
+      ? c.level.danger.fg
+      : summary.scoreStatus === 'warning'
+        ? c.level.warning.fg
+        : c.level.ok.fg;
   return (
     <Card className="gap-4">
       <View className="gap-1.5">
@@ -108,7 +116,24 @@ function Overview({ summary }: { summary: SubjectSummary }) {
           accessibilityLabel={`Nieobecności ${a.count} z ${a.limit}`}
         />
       </View>
-      {p.status !== 'none' && (
+      {summary.mode === 'grades' && g.status !== 'none' && (
+        <View className="gap-1.5">
+          <View className="flex-row justify-between">
+            <AppText variant="label">Średnia ocen</AppText>
+            <AppText variant="label">{g.average !== null ? formatNumber(g.average) : '–'}</AppText>
+          </View>
+          <ProgressBar
+            value={g.average !== null ? gradeFraction(g.average) : 0}
+            marker={gradeFraction(g.target)}
+            color={scoreColor}
+            accessibilityLabel={`Średnia ${g.average !== null ? formatNumber(g.average) : 'brak'}, potrzeba ${formatNumber(g.target)}`}
+          />
+          <AppText variant="caption" tone="muted">
+            Potrzeba: {formatNumber(g.target)} · ocen wpisanych {g.gradedCount} z {g.count}
+          </AppText>
+        </View>
+      )}
+      {summary.mode === 'points' && p.status !== 'none' && (
         <View className="gap-1.5">
           <View className="flex-row justify-between">
             <AppText variant="label">Punkty</AppText>
@@ -119,19 +144,23 @@ function Overview({ summary }: { summary: SubjectSummary }) {
           <ProgressBar
             value={p.earned / p.total}
             marker={p.threshold / p.total}
-            color={
-              p.status === 'impossible' || p.status === 'danger'
-                ? c.level.danger.fg
-                : p.status === 'warning'
-                  ? c.level.warning.fg
-                  : c.level.ok.fg
-            }
+            color={scoreColor}
             accessibilityLabel={`Punkty ${formatNumber(p.earned)} z ${formatNumber(p.total)}`}
           />
           <AppText variant="caption" tone="muted">
             Próg: {formatNumber(p.threshold)} pkt · do zdobycia jeszcze {formatNumber(p.remaining)} pkt
           </AppText>
         </View>
+      )}
+      {(summary.required.failed.length > 0 || summary.required.pending.length > 0) && (
+        <AppText
+          variant="caption"
+          style={{ color: summary.required.failed.length > 0 ? c.level.danger.fg : c.muted }}
+        >
+          {summary.required.failed.length > 0
+            ? `Do poprawy: ${summary.required.failed.join(', ')}`
+            : `Obowiązkowe przed nami: ${summary.required.pending.join(', ')}`}
+        </AppText>
       )}
     </Card>
   );
@@ -214,6 +243,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
 // ---------- Punkty ----------
 
 function PointsTab({ subject }: { subject: SubjectWithData }) {
+  const grades = subject.gradingMode === 'grades';
   const [adding, setAdding] = useState(false);
   const { data: events } = useLiveQuery(listEvents);
   // pozycja punktowa → najbliższy połączony wpis w kalendarzu
@@ -233,31 +263,42 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
   }, [subject.assessments]);
 
   async function remove(a: Assessment) {
-    if (await confirmAsync(`Usunąć „${a.name}”?`, 'Ta pozycja zniknie z punktacji.')) deleteAssessment(a.id);
+    if (await confirmAsync(`Usunąć „${a.name}”?`, grades ? 'Ta pozycja zniknie z ocen.' : 'Ta pozycja zniknie z punktacji.'))
+      deleteAssessment(a.id);
   }
 
   return (
     <>
       {subject.assessments.length > 0 && (
         <AppText variant="caption" tone="muted">
-          Wpisz wynik, gdy go poznasz. Puste pole = zaliczenie jeszcze się nie odbyło.
+          {grades
+            ? 'Wpisz ocenę (2–5), gdy ją poznasz. Puste pole = jeszcze się nie odbyło. „⋯” – oznacz, co musi być zaliczone.'
+            : 'Wpisz wynik, gdy go poznasz. Puste pole = zaliczenie jeszcze się nie odbyło. „⋯” – oznacz, co musi być zaliczone.'}
         </AppText>
       )}
       {groups.map(([category, items]) => {
         const earned = items.reduce((s, a) => s + (a.score ?? 0), 0);
         const max = items.reduce((s, a) => s + a.maxPoints, 0);
+        const graded = items.filter((a) => a.score !== null);
+        const header = grades
+          ? graded.length
+            ? `śr. ${formatNumber(Math.round((earned / graded.length) * 100) / 100)}`
+            : 'brak ocen'
+          : `${formatNumber(earned)} / ${formatNumber(max)} pkt`;
         return (
           <Card key={category} className="gap-1 px-3">
             <View className="flex-row items-center justify-between px-1 pb-1">
               <AppText variant="heading">{category}</AppText>
               <AppText variant="caption" tone="muted">
-                {formatNumber(earned)} / {formatNumber(max)} pkt
+                {header}
               </AppText>
             </View>
             {items.map((a) => (
               <ScoreRow
                 key={a.id}
                 assessment={a}
+                mode={subject.gradingMode}
+                passPercent={subject.passPercent}
                 onDelete={() => remove(a)}
                 eventDate={eventByAssessment.get(a.id)?.date ?? null}
                 onPressDate={() => {
@@ -277,6 +318,7 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
 
       {adding ? (
         <AddAssessmentForm
+          mode={subject.gradingMode}
           categories={groups.map(([c]) => c)}
           onCancel={() => setAdding(false)}
           onAdd={async (input) => {
@@ -293,17 +335,20 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
 
 
 function AddAssessmentForm({
+  mode,
   categories,
   onAdd,
   onCancel,
 }: {
+  mode: GradingMode;
   categories: string[];
-  onAdd: (input: { category: string; name: string; maxPoints: number }) => void;
+  onAdd: (input: { category: string; name: string; maxPoints: number; required: boolean }) => void;
   onCancel: () => void;
 }) {
   const [category, setCategory] = useState(categories[0] ?? '');
   const [name, setName] = useState('');
   const [max, setMax] = useState(5);
+  const [required, setRequired] = useState(false);
   const chosen = category.trim();
 
   return (
@@ -318,12 +363,20 @@ function AddAssessmentForm({
       )}
       <TextField label="Grupa" placeholder="np. Kolokwia" value={category} onChangeText={setCategory} maxLength={30} />
       <TextField label="Nazwa" placeholder="np. Kolokwium poprawkowe" value={name} onChangeText={setName} maxLength={40} />
-      <View className="gap-1">
-        <AppText variant="caption" tone="muted">
-          Maksymalnie punktów
-        </AppText>
-        <Stepper size="compact" value={max} onChange={setMax} min={0.5} max={200} step={max >= 10 ? 5 : 1} label="Maksymalnie punktów" />
-      </View>
+      {mode === 'points' && (
+        <View className="gap-1">
+          <AppText variant="caption" tone="muted">
+            Maksymalnie punktów
+          </AppText>
+          <Stepper size="compact" value={max} onChange={setMax} min={0.5} max={200} step={max >= 10 ? 5 : 1} label="Maksymalnie punktów" />
+        </View>
+      )}
+      <SwitchRow
+        label="Musi być zaliczone"
+        hint="Bez tego nie zaliczysz przedmiotu."
+        value={required}
+        onChange={setRequired}
+      />
       <View className="flex-row gap-2">
         <Button label="Anuluj" variant="ghost" className="flex-1" onPress={onCancel} />
         <Button
@@ -331,7 +384,7 @@ function AddAssessmentForm({
           icon="checkmark"
           className="flex-1"
           disabled={!chosen || !name.trim()}
-          onPress={() => onAdd({ category: chosen, name: name.trim(), maxPoints: max })}
+          onPress={() => onAdd({ category: chosen, name: name.trim(), maxPoints: mode === 'grades' ? MAX_GRADE : max, required })}
         />
       </View>
     </Card>
@@ -341,6 +394,20 @@ function AddAssessmentForm({
 // ---------- Ustawienia ----------
 
 function SettingsTab({ subject }: { subject: SubjectWithData }) {
+  const grades = subject.gradingMode === 'grades';
+
+  async function changeMode(mode: GradingMode) {
+    if (mode === subject.gradingMode) return;
+    const hasScores = subject.assessments.some((a) => a.score !== null);
+    if (hasScores) {
+      const ok = await confirmAsync(
+        mode === 'grades' ? 'Liczyć z ocen zamiast z punktów?' : 'Liczyć z punktów zamiast z ocen?',
+        'Wpisane wyniki zostaną wyczyszczone, bo punkty i oceny to inne liczby. Pozycje i terminy zostają.',
+      );
+      if (!ok) return;
+    }
+    await setGradingMode(subject.id, mode);
+  }
 
   async function confirmDelete() {
     const ok = await confirmAsync(
@@ -365,16 +432,47 @@ function SettingsTab({ subject }: { subject: SubjectWithData }) {
         />
       </Card>
       <Card className="gap-3">
-        <AppText variant="heading">Próg zaliczenia</AppText>
-        <Stepper
-          value={subject.passPercent}
-          onChange={(v) => updateSubject(subject.id, { passPercent: v })}
-          min={1}
-          max={100}
-          suffix="%"
-          label="Próg zaliczenia"
+        <AppText variant="heading">Jak liczyć zaliczenie?</AppText>
+        <SegmentedControl
+          value={subject.gradingMode}
+          onChange={changeMode}
+          options={[
+            { value: 'points', label: 'Punkty' },
+            { value: 'grades', label: 'Średnia ocen' },
+          ]}
         />
       </Card>
+      {grades ? (
+        <Card className="gap-3">
+          <AppText variant="heading">Minimalna średnia</AppText>
+          <Stepper
+            value={subject.passGrade}
+            onChange={(v) => updateSubject(subject.id, { passGrade: v })}
+            min={2.5}
+            max={5}
+            step={0.5}
+            label="Minimalna średnia"
+          />
+          <AppText variant="caption" tone="muted">
+            Średnia arytmetyczna wszystkich ocen. Pojedyncza ocena jest zaliczona od 3.
+          </AppText>
+        </Card>
+      ) : (
+        <Card className="gap-3">
+          <AppText variant="heading">Próg zaliczenia</AppText>
+          <Stepper
+            value={subject.passPercent}
+            onChange={(v) => updateSubject(subject.id, { passPercent: v })}
+            min={1}
+            max={100}
+            suffix="%"
+            label="Próg zaliczenia"
+          />
+          <AppText variant="caption" tone="muted">
+            Ten sam próg dotyczy pozycji, które muszą być zaliczone.
+          </AppText>
+        </Card>
+      )}
       <Button label="Usuń przedmiot" icon="trash-outline" variant="danger" onPress={confirmDelete} />
     </>
   );

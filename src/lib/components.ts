@@ -8,6 +8,8 @@ export type PointComponent = {
   itemName: string;
   count: number;
   pointsEach: number;
+  /** Każda pozycja musi być zaliczona. */
+  required?: boolean;
 };
 
 export const COMPONENT_PRESETS: PointComponent[] = [
@@ -33,6 +35,7 @@ export type AssessmentDraft = {
   category: string;
   name: string;
   maxPoints: number;
+  required?: boolean;
   position: number;
 };
 
@@ -46,6 +49,7 @@ export function expandComponents(components: PointComponent[]): AssessmentDraft[
         category: c.category,
         name: count === 1 ? c.itemName : `${c.itemName} ${i}`,
         maxPoints: c.pointsEach,
+        required: c.required ?? false,
         position: out.length,
       });
     }

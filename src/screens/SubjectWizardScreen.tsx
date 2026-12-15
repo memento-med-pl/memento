@@ -12,7 +12,9 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Screen } from '@/components/ui/Screen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Stepper } from '@/components/ui/Stepper';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextField } from '@/components/ui/TextField';
 import { createSubject, listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
@@ -27,6 +29,7 @@ import {
 } from '@/lib/components';
 import type { KostekMood } from '@/lib/messages';
 import { countPl } from '@/lib/plural';
+import { MAX_GRADE, PASS_GRADE, type GradingMode } from '@/lib/types';
 import { enterUp } from '@/theme/motion';
 
 const STEPS = ['name', 'limit', 'threshold', 'points', 'summary'] as const;
@@ -39,7 +42,9 @@ export function SubjectWizardScreen() {
   const [stepIndex, setStepIndex] = useState(0);
   const [name, setName] = useState('');
   const [absenceLimit, setAbsenceLimit] = useState(2);
+  const [gradingMode, setGradingMode] = useState<GradingMode>('points');
   const [passPercent, setPassPercent] = useState(60);
+  const [passGrade, setPassGrade] = useState(PASS_GRADE);
   const [components, setComponents] = useState<PointComponent[]>([]);
   const [customName, setCustomName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -49,6 +54,8 @@ export function SubjectWizardScreen() {
   const userName = settings?.userName?.trim();
   const total = componentTotal(components);
   const threshold = Math.round(((total * passPercent) / 100) * 100) / 100;
+  const grades = gradingMode === 'grades';
+  const itemCount = components.reduce((n, c) => n + c.count, 0);
 
   const existingNames = new Set((existing ?? []).map((s) => s.name.toLowerCase()));
   const suggestions = SUBJECT_SUGGESTIONS.filter((s) => !existingNames.has(s.toLowerCase()));
@@ -70,8 +77,10 @@ export function SubjectWizardScreen() {
       await createSubject({
         name: subject,
         absenceLimit,
+        gradingMode,
         passPercent,
-        assessments: expandComponents(components),
+        passGrade,
+        assessments: expandComponents(grades ? components.map((c) => ({ ...c, pointsEach: MAX_GRADE })) : components),
       });
       router.back();
     } finally {
@@ -90,13 +99,22 @@ export function SubjectWizardScreen() {
       text = `Ile nieobecności można mieć na zajęciach z przedmiotu ${subject}? Zwykle jest to w regulaminie.`;
       break;
     case 'threshold':
-      text = 'Ile procent punktów trzeba zdobyć, żeby zaliczyć?';
+      text = grades
+        ? 'Jaka średnia ocen wystarczy do zaliczenia? Zwykle 3.'
+        : 'Jak liczone jest zaliczenie? Jeśli z punktów – ile procent trzeba zdobyć?';
       break;
     case 'points':
-      text =
-        components.length === 0
-          ? 'Z czego są punkty? Wybierz, co pasuje – liczby zmienisz później. Jeśli punktów nie ma, po prostu idź dalej.'
-          : `Razem ${formatNumber(total)} pkt, więc do zaliczenia potrzeba ${formatNumber(threshold)} pkt. Coś jeszcze?`;
+      if (grades) {
+        text =
+          components.length === 0
+            ? 'Z czego są oceny? Wybierz, co pasuje – zmienisz to później. Jeśli ocen nie ma, po prostu idź dalej.'
+            : `Razem ${countPl(itemCount, 'ocena', 'oceny', 'ocen')}, średnia musi wynieść co najmniej ${formatNumber(passGrade)}. Coś jeszcze?`;
+      } else {
+        text =
+          components.length === 0
+            ? 'Z czego są punkty? Wybierz, co pasuje – liczby zmienisz później. Jeśli punktów nie ma, po prostu idź dalej.'
+            : `Razem ${formatNumber(total)} pkt, więc do zaliczenia potrzeba ${formatNumber(threshold)} pkt. Coś jeszcze?`;
+      }
       break;
     case 'summary':
       mood = 'celebrating';
@@ -127,7 +145,7 @@ export function SubjectWizardScreen() {
           <Button label="Zapisz przedmiot" icon="checkmark" onPress={save} loading={saving} />
         ) : (
           <Button
-            label={step === 'points' && components.length === 0 ? 'Pomiń – bez punktów' : 'Dalej'}
+            label={step === 'points' && components.length === 0 ? (grades ? 'Pomiń – bez ocen' : 'Pomiń – bez punktów') : 'Dalej'}
             icon="arrow-forward"
             onPress={goNext}
             disabled={nextDisabled}
@@ -176,14 +194,35 @@ export function SubjectWizardScreen() {
 
         {step === 'threshold' && (
           <>
-            <Card className="py-6">
-              <Stepper value={passPercent} onChange={setPassPercent} min={1} max={100} suffix="%" label="Próg zaliczenia" />
-            </Card>
-            <View className="flex-row flex-wrap justify-center gap-2">
-              {[50, 51, 55, 60, 70].map((v) => (
-                <Chip key={v} label={`${v}%`} selected={passPercent === v} onPress={() => setPassPercent(v)} />
-              ))}
-            </View>
+            <SegmentedControl
+              value={gradingMode}
+              onChange={setGradingMode}
+              options={[
+                { value: 'points', label: 'Punkty' },
+                { value: 'grades', label: 'Średnia ocen 2–5' },
+              ]}
+            />
+            {grades ? (
+              <>
+                <Card className="py-6">
+                  <Stepper value={passGrade} onChange={setPassGrade} min={2.5} max={5} step={0.5} label="Minimalna średnia" />
+                </Card>
+                <AppText variant="caption" tone="muted" className="text-center">
+                  Liczę średnią arytmetyczną wszystkich ocen. Pojedyncza ocena jest zaliczona od 3.
+                </AppText>
+              </>
+            ) : (
+              <>
+                <Card className="py-6">
+                  <Stepper value={passPercent} onChange={setPassPercent} min={1} max={100} suffix="%" label="Próg zaliczenia" />
+                </Card>
+                <View className="flex-row flex-wrap justify-center gap-2">
+                  {[50, 51, 55, 60, 70].map((v) => (
+                    <Chip key={v} label={`${v}%`} selected={passPercent === v} onPress={() => setPassPercent(v)} />
+                  ))}
+                </View>
+              </>
+            )}
           </>
         )}
 
@@ -215,23 +254,37 @@ export function SubjectWizardScreen() {
                     label={`${c.category}: ile razy`}
                   />
                 </View>
-                <View className="flex-row items-center justify-between">
-                  <AppText variant="label" tone="muted">
-                    Po ile pkt?
+                {!grades && (
+                  <View className="flex-row items-center justify-between">
+                    <AppText variant="label" tone="muted">
+                      Po ile pkt?
+                    </AppText>
+                    <Stepper
+                      size="compact"
+                      value={c.pointsEach}
+                      onChange={(v) => updateComponent(i, { pointsEach: v })}
+                      min={0.5}
+                      max={200}
+                      step={c.pointsEach >= 10 ? 5 : c.pointsEach >= 2 ? 1 : 0.5}
+                      label={`${c.category}: punkty za jedno`}
+                    />
+                  </View>
+                )}
+                <SwitchRow
+                  label={c.count === 1 ? 'Musi być zaliczone' : 'Każde musi być zaliczone'}
+                  hint={
+                    grades
+                      ? 'Bez oceny co najmniej 3 nie zaliczysz przedmiotu.'
+                      : `Bez ${passPercent}% z ${c.count === 1 ? 'tego' : 'każdego'} nie zaliczysz przedmiotu.`
+                  }
+                  value={!!c.required}
+                  onChange={(v) => updateComponent(i, { required: v })}
+                />
+                {!grades && (
+                  <AppText variant="caption" tone="muted">
+                    {c.category}: {c.count} × {formatNumber(c.pointsEach)} pkt = {formatNumber(c.count * c.pointsEach)} pkt
                   </AppText>
-                  <Stepper
-                    size="compact"
-                    value={c.pointsEach}
-                    onChange={(v) => updateComponent(i, { pointsEach: v })}
-                    min={0.5}
-                    max={200}
-                    step={c.pointsEach >= 10 ? 5 : c.pointsEach >= 2 ? 1 : 0.5}
-                    label={`${c.category}: punkty za jedno`}
-                  />
-                </View>
-                <AppText variant="caption" tone="muted">
-                  {c.category}: {c.count} × {formatNumber(c.pointsEach)} pkt = {formatNumber(c.count * c.pointsEach)} pkt
-                </AppText>
+                )}
               </Card>
             ))}
 
@@ -276,14 +329,28 @@ export function SubjectWizardScreen() {
               value={String(absenceLimit)}
               onEdit={() => setStepIndex(1)}
             />
-            <SummaryRow label="Próg zaliczenia" value={`${passPercent}%`} onEdit={() => setStepIndex(2)} />
             <SummaryRow
-              label="Punkty"
+              label="Zaliczenie"
+              value={grades ? `średnia ocen co najmniej ${formatNumber(passGrade)}` : `${passPercent}% punktów`}
+              onEdit={() => setStepIndex(2)}
+            />
+            <SummaryRow
+              label={grades ? 'Oceny' : 'Punkty'}
               value={
                 components.length
-                  ? components.map((c) => `${c.category}: ${c.count} × ${formatNumber(c.pointsEach)} pkt`).join('\n') +
-                    `\nRazem ${formatNumber(total)} pkt, próg ${formatNumber(threshold)} pkt`
-                  : 'bez punktów'
+                  ? components
+                      .map(
+                        (c) =>
+                          (grades ? `${c.category}: ${c.count}` : `${c.category}: ${c.count} × ${formatNumber(c.pointsEach)} pkt`) +
+                          (c.required ? ' (obowiązkowe)' : ''),
+                      )
+                      .join('\n') +
+                    (grades
+                      ? `\nRazem ${countPl(itemCount, 'ocena', 'oceny', 'ocen')}`
+                      : `\nRazem ${formatNumber(total)} pkt, próg ${formatNumber(threshold)} pkt`)
+                  : grades
+                    ? 'bez ocen'
+                    : 'bez punktów'
               }
               onEdit={() => setStepIndex(3)}
             />

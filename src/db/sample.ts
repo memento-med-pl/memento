@@ -2,12 +2,14 @@
 
 import { expandComponents, type PointComponent } from '@/lib/components';
 import { addDays, todayISO } from '@/lib/dates';
+import { PASS_GRADE, type GradingMode } from '@/lib/types';
 
 import { mutate, nextId } from './store';
 
 type SampleSubject = {
   name: string;
   absenceLimit: number;
+  gradingMode?: GradingMode;
   passPercent: number;
   components: PointComponent[];
   /** Wyniki po kolei dla pierwszych pozycji (reszta = jeszcze się nie odbyła). */
@@ -23,9 +25,9 @@ const SAMPLE: SampleSubject[] = [
     passPercent: 60,
     components: [
       { category: 'Wejściówki', itemName: 'Wejściówka', count: 10, pointsEach: 5 },
-      { category: 'Kolokwia', itemName: 'Kolokwium', count: 3, pointsEach: 20 },
+      { category: 'Kolokwia', itemName: 'Kolokwium', count: 3, pointsEach: 20, required: true },
     ],
-    scores: { Wejściówki: [4, 3, 5, 2, 3, 4], Kolokwia: [8] },
+    scores: { Wejściówki: [4, 3, 5, 2, 3, 4], Kolokwia: [14] },
     absences: [
       [20, true],
       [6, false],
@@ -56,9 +58,13 @@ const SAMPLE: SampleSubject[] = [
   {
     name: 'Łacina',
     absenceLimit: 2,
+    gradingMode: 'grades',
     passPercent: 60,
-    components: [{ category: 'Kolokwia', itemName: 'Kolokwium', count: 2, pointsEach: 10 }],
-    scores: { Kolokwia: [9, 8] },
+    components: [
+      { category: 'Kolokwia', itemName: 'Kolokwium', count: 3, pointsEach: 5 },
+      { category: 'Test końcowy', itemName: 'Test końcowy', count: 1, pointsEach: 5, required: true },
+    ],
+    scores: { Kolokwia: [4, 3.5] },
     absences: [],
   },
 ];
@@ -72,7 +78,9 @@ export async function loadSampleData(): Promise<void> {
         id: subjectId,
         name: s.name,
         absenceLimit: s.absenceLimit,
+        gradingMode: s.gradingMode ?? 'points',
         passPercent: s.passPercent,
+        passGrade: PASS_GRADE,
         createdAt: new Date(Date.now() + index).toISOString(),
       });
       const counters: Record<string, number> = {};
@@ -86,6 +94,7 @@ export async function loadSampleData(): Promise<void> {
           name: a.name,
           maxPoints: a.maxPoints,
           score: s.scores[a.category]?.[i] ?? null,
+          required: a.required ?? false,
           position: a.position,
         });
       }

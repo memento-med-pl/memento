@@ -111,4 +111,13 @@ describe('magazyn danych', () => {
     expect(n.settings).toMatchObject({ userName: 'Ola', onboarded: false, lastBackupAt: null });
     expect(n.events).toEqual([]);
   });
+
+  it('stare przedmioty dostają tryb punktowy, a pozycje „nieobowiązkowe” – wyniki zostają', () => {
+    const n = normalize({
+      subjects: [{ id: 1, name: 'Anatomia', absenceLimit: 2, passPercent: 60, createdAt: 'x' } as never],
+      assessments: [{ id: 2, subjectId: 1, category: 'K', name: 'K1', maxPoints: 20, score: 14, position: 0 } as never],
+    });
+    expect(n.subjects[0]).toMatchObject({ gradingMode: 'points', passGrade: 3, passPercent: 60 });
+    expect(n.assessments[0]).toMatchObject({ required: false, score: 14 });
+  });
 });

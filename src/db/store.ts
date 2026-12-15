@@ -1,5 +1,7 @@
 // Magazyn danych: stan w pamięci + zapis po każdej zmianie (IndexedDB / telefon).
 
+import { PASS_GRADE } from '@/lib/types';
+
 import { emptyData, SCHEMA_VERSION, type AppData } from './model';
 import { notifyChange } from './events';
 import type { Persistence } from './persistence';
@@ -18,9 +20,10 @@ export function normalize(raw: Partial<AppData>): AppData {
     ...raw,
     schemaVersion: SCHEMA_VERSION,
     settings: { ...base.settings, ...(raw.settings ?? {}) },
-    subjects: raw.subjects ?? [],
+    // Starsze dane nie mają trybu ocen ani „musi być zaliczone” – uzupełniamy domyślne.
+    subjects: (raw.subjects ?? []).map((s) => ({ ...s, gradingMode: s.gradingMode ?? 'points', passGrade: s.passGrade ?? PASS_GRADE })),
     absences: raw.absences ?? [],
-    assessments: raw.assessments ?? [],
+    assessments: (raw.assessments ?? []).map((a) => ({ ...a, required: a.required ?? false })),
     events: raw.events ?? [],
     nextId: raw.nextId ?? base.nextId,
   };

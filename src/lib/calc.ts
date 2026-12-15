@@ -1,7 +1,7 @@
 // Logika obliczeń: punkty, nieobecności i status przedmiotu.
 // Czyste funkcje bez zależności od React Native – łatwe do testowania.
 
-import type { Absence, Assessment, Level } from './types';
+import { GRADES, MAX_GRADE, MIN_GRADE, PASS_GRADE, type Absence, type Assessment, type GradingMode, type Level } from './types';
 
 const EPS = 1e-9;
 
@@ -96,6 +96,105 @@ export function pointsLevel(status: PointsStatus): Level {
   }
 }
 
+// ---------- Oceny (2–5) ----------
+
+export type GradesSummary = {
+  /** Wszystkie pozycje z ocenami. */
+  count: number;
+  /** Ile ocen już wpisano. */
+  gradedCount: number;
+  pendingCount: number;
+  sum: number;
+  /** Średnia arytmetyczna wpisanych ocen, null gdy brak ocen. */
+  average: number | null;
+  /** Minimalna średnia do zaliczenia. */
+  target: number;
+  /** Jakiej średniej trzeba z pozostałych ocen, null gdy nic nie zostało. */
+  neededAverage: number | null;
+  status: PointsStatus;
+};
+
+/** Ułamek skali 2–5 (2 → 0, 5 → 1) – do pasków i poziomów pilności. */
+export function gradeFraction(grade: number): number {
+  return Math.max(0, Math.min(1, (grade - MIN_GRADE) / (MAX_GRADE - MIN_GRADE)));
+}
+
+export function summarizeGrades(assessments: Pick<Assessment, 'score'>[], target: number): GradesSummary {
+  const count = assessments.length;
+  const graded = assessments.filter((a) => a.score !== null).map((a) => a.score as number);
+  const gradedCount = graded.length;
+  const pendingCount = count - gradedCount;
+  const sum = round2(graded.reduce((s, g) => s + g, 0));
+  const average = gradedCount > 0 ? round2(sum / gradedCount) : null;
+
+  let neededAverage: number | null = null;
+  let status: PointsStatus;
+  if (count === 0) {
+    status = 'none';
+  } else if (pendingCount === 0) {
+    status = sum / count >= target - EPS ? 'passed' : 'impossible';
+  } else {
+    // Ile trzeba mieć średnio z pozostałych, żeby średnia z całości wyniosła `target`.
+    const needed = (target * count - sum) / pendingCount;
+    neededAverage = round2(Math.max(MIN_GRADE, needed));
+    if (needed <= MIN_GRADE + EPS) status = 'passed';
+    else if (needed > MAX_GRADE + EPS) status = 'impossible';
+    else {
+      const ratio = gradeFraction(needed);
+      if (ratio > 0.85) status = 'danger';
+      else if (ratio > 0.6) status = 'warning';
+      else status = 'ok';
+    }
+  }
+  return { count, gradedCount, pendingCount, sum, average, target, neededAverage, status };
+}
+
+/** Parsuje ocenę („3,5”, „4”, „”) – null gdy puste, 'invalid' gdy spoza skali 2–5. */
+export function parseGrade(input: string): number | null | 'invalid' {
+  const v = parseScore(input);
+  if (v === null || v === 'invalid') return v;
+  return (GRADES as readonly number[]).includes(v) ? v : 'invalid';
+}
+
+// ---------- „Musi być zaliczone” ----------
+
+type RequiredItem = Pick<Assessment, 'maxPoints' | 'score'> & { required?: boolean; name?: string };
+
+/** Czy pojedyncza pozycja jest zaliczona (null = jeszcze nie było). */
+export function itemPassed(
+  a: Pick<Assessment, 'maxPoints' | 'score'>,
+  mode: GradingMode,
+  passPercent: number,
+): boolean | null {
+  if (a.score === null) return null;
+  if (mode === 'grades') return a.score >= PASS_GRADE - EPS;
+  return a.score >= (a.maxPoints * passPercent) / 100 - EPS;
+}
+
+/** Próg pojedynczej pozycji w punktach (tryb punktowy). */
+export function itemThreshold(maxPoints: number, passPercent: number): number {
+  return round2((maxPoints * passPercent) / 100);
+}
+
+export type RequiredSummary = {
+  /** Obowiązkowe pozycje z wynikiem poniżej progu – do poprawy. */
+  failed: string[];
+  /** Obowiązkowe pozycje, które jeszcze się nie odbyły. */
+  pending: string[];
+};
+
+export function summarizeRequired(items: RequiredItem[], mode: GradingMode, passPercent: number): RequiredSummary {
+  const failed: string[] = [];
+  const pending: string[] = [];
+  for (const a of items) {
+    if (!a.required) continue;
+    const ok = itemPassed(a, mode, passPercent);
+    if (ok === null) pending.push(a.name ?? '');
+    else if (!ok) failed.push(a.name ?? '');
+  }
+  return { failed, pending };
+}
+
 // ---------- Nieobecności ----------
 
 export type AbsenceSummary = {
@@ -137,34 +236,70 @@ export function levelRank(level: Level): number {
 }
 
 export type SubjectSummary = {
+  mode: GradingMode;
   points: PointsSummary;
+  grades: GradesSummary;
+  required: RequiredSummary;
+  /**
+   * Stan zaliczenia z wyników (punkty albo średnia), z uwzględnieniem pozycji obowiązkowych:
+   * „passed” tylko wtedy, gdy wszystkie obowiązkowe są już zaliczone.
+   */
+  scoreStatus: PointsStatus;
   absences: AbsenceSummary;
   level: Level;
 };
 
+export type SubjectRules = {
+  absenceLimit: number;
+  passPercent: number;
+  gradingMode?: GradingMode;
+  passGrade?: number;
+};
+
 export function summarizeSubject(
-  subject: { absenceLimit: number; passPercent: number },
+  subject: SubjectRules,
   absences: Pick<Absence, 'madeUp'>[],
-  assessments: Pick<Assessment, 'maxPoints' | 'score'>[],
+  assessments: RequiredItem[],
 ): SubjectSummary {
+  const mode = subject.gradingMode ?? 'points';
   const points = summarizePoints(assessments, subject.passPercent);
+  const grades = summarizeGrades(assessments, subject.passGrade ?? PASS_GRADE);
+  const required = summarizeRequired(assessments, mode, subject.passPercent);
   const abs = summarizeAbsences(absences, subject.absenceLimit);
-  return { points, absences: abs, level: worstLevel(pointsLevel(points.status), abs.level) };
+
+  const base = mode === 'grades' ? grades.status : points.status;
+  let scoreStatus = base;
+  if (base === 'passed' && (required.failed.length > 0 || required.pending.length > 0)) scoreStatus = 'ok';
+
+  const requiredLevel: Level = required.failed.length > 0 ? 'danger' : 'ok';
+  return {
+    mode,
+    points,
+    grades,
+    required,
+    scoreStatus,
+    absences: abs,
+    level: worstLevel(pointsLevel(scoreStatus), requiredLevel, abs.level),
+  };
+}
+
+/** Jak bardzo „ciasno” jest z wynikami: 0 = luźno, 1 = trzeba maksimum, 2 = nie da się. */
+function scorePressure(s: SubjectSummary): number {
+  if (s.scoreStatus === 'impossible') return 2;
+  if (s.mode === 'grades') {
+    return s.grades.neededAverage !== null ? gradeFraction(s.grades.neededAverage) : 0;
+  }
+  return s.points.remaining > 0 ? s.points.missing / s.points.remaining : 0;
 }
 
 /**
  * Wskaźnik pilności do sortowania przedmiotów: najpierw poziom,
- * potem jak bardzo „ciasno” jest z punktami.
+ * potem jak bardzo „ciasno” jest z wynikami.
  */
 export function urgencyScore(s: SubjectSummary): number {
-  const ratio =
-    s.points.status === 'impossible'
-      ? 2
-      : s.points.remaining > 0
-        ? s.points.missing / s.points.remaining
-        : 0;
   const absencePressure = s.absences.limit > 0 ? s.absences.count / s.absences.limit : 0;
-  return LEVEL_RANK[s.level] * 10 + Math.max(ratio, absencePressure);
+  const failed = s.required.failed.length > 0 ? 2 : 0;
+  return LEVEL_RANK[s.level] * 10 + Math.max(scorePressure(s), absencePressure, failed);
 }
 
 /** Parsuje wynik wpisany przez użytkownika („4,5”, „4.5”, „”) – null gdy puste. */

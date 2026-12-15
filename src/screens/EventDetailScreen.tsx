@@ -41,7 +41,7 @@ export function EventDetailScreen({ id }: { id: number }) {
   let text = reminderSentence(event, subject?.name ?? null);
   if (cd.days < 0) {
     if (assessment && assessment.score === null) {
-      text = `${text} Jak poszło? Wpisz wynik poniżej, a przeliczę punkty.`;
+      text = `${text} Jak poszło? Wpisz wynik poniżej, a wszystko przeliczę.`;
     } else if (assessment?.score != null) {
       mood = 'celebrating';
       text = `${text} Wynik wpisany – brawo!`;

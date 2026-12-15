@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { formatNumber, type SubjectSummary } from '@/lib/calc';
+import { formatNumber, gradeFraction, type SubjectSummary } from '@/lib/calc';
 import { useColors } from '@/theme/colors';
 
 import { AppText } from './ui/AppText';
@@ -11,7 +11,8 @@ import { StatusPill } from './ui/StatusPill';
 /** Krótki opis stanu punktów pod paskiem. */
 function pointsCaption(s: SubjectSummary): string {
   const p = s.points;
-  switch (p.status) {
+  if (s.required.failed.length > 0) return 'do poprawy';
+  switch (s.scoreStatus) {
     case 'none':
       return 'brak zaliczeń punktowych';
     case 'passed':
@@ -19,7 +20,22 @@ function pointsCaption(s: SubjectSummary): string {
     case 'impossible':
       return 'nie da się z samych punktów';
     default:
-      return `brakuje ${formatNumber(p.missing)} pkt`;
+      return p.missing > 0 ? `brakuje ${formatNumber(p.missing)} pkt` : 'zostało obowiązkowe';
+  }
+}
+
+function gradesCaption(s: SubjectSummary): string {
+  const g = s.grades;
+  if (s.required.failed.length > 0) return 'do poprawy';
+  switch (s.scoreStatus) {
+    case 'passed':
+      return 'zaliczone!';
+    case 'impossible':
+      return `poniżej ${formatNumber(g.target)}`;
+    default:
+      return g.neededAverage !== null && g.status !== 'passed'
+        ? `potrzeba śr. ${formatNumber(Math.ceil(g.neededAverage * 100) / 100)}`
+        : 'zostało obowiązkowe';
   }
 }
 
@@ -43,10 +59,12 @@ export function SubjectCard({
   onAddAbsence: () => void;
 }) {
   const c = useColors();
-  const { points: p, absences: a, level } = summary;
+  const { points: p, grades: g, absences: a, level } = summary;
   const absColor = c.level[a.level].fg;
-  const ptsLevel = p.status === 'impossible' || p.status === 'danger' ? 'danger' : p.status === 'warning' ? 'warning' : 'ok';
-  const ptsColor = p.status === 'passed' ? c.level.ok.fg : c.level[ptsLevel].fg;
+  const st = summary.scoreStatus;
+  const ptsLevel =
+    summary.required.failed.length > 0 || st === 'impossible' || st === 'danger' ? 'danger' : st === 'warning' ? 'warning' : 'ok';
+  const ptsColor = c.level[ptsLevel].fg;
 
   return (
     <Pressable
@@ -82,7 +100,29 @@ export function SubjectCard({
           />
         </View>
 
-        {p.status !== 'none' && (
+        {summary.mode === 'grades' && g.status !== 'none' && (
+          <View className="gap-1.5">
+            <View className="flex-row justify-between">
+              <AppText variant="caption" tone="muted">
+                Średnia
+              </AppText>
+              <AppText variant="caption">
+                {g.average !== null ? formatNumber(g.average) : '–'} ·{' '}
+                <AppText variant="caption" style={{ color: ptsColor }}>
+                  {gradesCaption(summary)}
+                </AppText>
+              </AppText>
+            </View>
+            <ProgressBar
+              value={g.average !== null ? gradeFraction(g.average) : 0}
+              marker={gradeFraction(g.target)}
+              color={ptsColor}
+              accessibilityLabel={`Średnia ${g.average !== null ? formatNumber(g.average) : 'brak ocen'}, potrzeba ${formatNumber(g.target)}`}
+            />
+          </View>
+        )}
+
+        {summary.mode === 'points' && p.status !== 'none' && (
           <View className="gap-1.5">
             <View className="flex-row justify-between">
               <AppText variant="caption" tone="muted">

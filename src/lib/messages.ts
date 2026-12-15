@@ -7,7 +7,9 @@ import {
   pointsLevel,
   urgencyScore,
   type AbsenceSummary,
+  type GradesSummary,
   type PointsSummary,
+  type RequiredSummary,
   type SubjectSummary,
 } from './calc';
 import { countPl } from './plural';
@@ -53,6 +55,51 @@ export function pointsSentence(p: PointsSummary): string {
   }
 }
 
+/** Zdanie o średniej ocen – np. „Średnia 3,5. Żeby mieć 3, potrzeba średnio 2,75 z 2 pozostałych ocen.” */
+export function gradesSentence(g: GradesSummary): string {
+  const avg = g.average !== null ? `Średnia ${formatNumber(g.average)}` : null;
+  const target = formatNumber(g.target);
+  switch (g.status) {
+    case 'none':
+      return 'Nie ma jeszcze żadnych ocen.';
+    case 'passed':
+      return g.pendingCount === 0
+        ? `${avg} – średnia zaliczona!`
+        : `${avg} – nawet najgorszy scenariusz nie zejdzie poniżej ${target}.`;
+    case 'impossible':
+      return g.pendingCount === 0
+        ? `${avg}, a do zaliczenia trzeba ${target}. Warto zapytać o poprawę.`
+        : `${avg}, a nawet same piątki z pozostałych nie dadzą ${target}. Warto zapytać o poprawę.`;
+    default: {
+      const left = countPl(g.pendingCount, 'pozostałej oceny', 'pozostałych ocen', 'pozostałych ocen');
+      const need = formatNumber(Math.ceil((g.neededAverage ?? 0) * 100) / 100);
+      return avg
+        ? `${avg}. Żeby mieć ${target}, potrzeba średnio ${need} z ${left}.`
+        : `Żeby mieć średnią ${target}, potrzeba średnio ${need} z ${countPl(g.pendingCount, 'oceny', 'ocen', 'ocen')}.`;
+    }
+  }
+}
+
+/** Zdanie o wynikach – punkty albo średnia, zależnie od trybu przedmiotu. */
+export function scoreSentence(s: SubjectSummary): string {
+  return s.mode === 'grades' ? gradesSentence(s.grades) : pointsSentence(s.points);
+}
+
+/** „Kolokwium 2 do poprawy – musi być zaliczone.” albo null. */
+export function requiredSentence(r: RequiredSummary): string | null {
+  if (r.failed.length === 0) return null;
+  const list = joinPl(r.failed);
+  return r.failed.length === 1
+    ? `${list} – do poprawy, musi być zaliczone.`
+    : `Do poprawy: ${list} – muszą być zaliczone.`;
+}
+
+/** „A, B i C” */
+function joinPl(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
+}
+
 /** Zdanie o nieobecnościach albo null, gdy nie ma o czym mówić. */
 export function absenceSentence(a: AbsenceSummary): string | null {
   if (a.count > a.limit) {
@@ -75,23 +122,33 @@ export function subjectLine(
   name?: string | null,
 ): KostekLine {
   const abs = absenceSentence(s.absences);
-  const pts = pointsSentence(s.points);
+  const pts = scoreSentence(s);
+  const req = requiredSentence(s.required);
+  const what = s.mode === 'grades' ? 'średnia zaliczona' : 'punkty zaliczone';
 
   if (s.level === 'ok') {
-    if (s.points.status === 'passed') {
-      return { mood: 'celebrating', text: withName(`${subjectName}: punkty zaliczone! Brawo`, name) };
+    if (s.scoreStatus === 'passed') {
+      return { mood: 'celebrating', text: withName(`${subjectName}: ${what}! Brawo`, name) };
     }
-    const tail = s.points.status === 'none' ? '' : ` ${pts}`;
+    const base = s.mode === 'grades' ? s.grades.status : s.points.status;
+    if (base === 'passed' && s.required.pending.length > 0) {
+      const left = joinPl(s.required.pending);
+      return {
+        mood: 'happy',
+        text: `${withName('Wyniki są dobre', name)} Zostało jeszcze do zaliczenia: ${left}.`,
+      };
+    }
+    const tail = base === 'none' ? '' : ` ${pts}`;
     return { mood: 'happy', text: `${withName('Spokojnie, idzie dobrze', name)}${tail}` };
   }
 
   // Najpierw mówimy o tym, co jest gorsze.
-  const ptsLevel = pointsLevel(s.points.status);
+  const ptsLevel = pointsLevel(s.scoreStatus);
   const ptsPart = ptsLevel !== 'ok' ? pts : null;
   const absPart = s.absences.level !== 'ok' ? abs : null;
   const parts =
     levelRank(s.absences.level) > levelRank(ptsLevel) ? [absPart, ptsPart] : [ptsPart, absPart];
-  return { mood: moodForLevel(s.level), text: parts.filter(Boolean).join(' ') };
+  return { mood: moodForLevel(s.level), text: [req, ...parts].filter(Boolean).join(' ') };
 }
 
 /** Komentarz Kostka na ekranie głównym – o najpilniejszej sprawie. */
@@ -110,9 +167,9 @@ export function homeLine(
   const top = sorted[0];
 
   if (top.summary.level === 'ok') {
-    const allPassed = subjects.every((s) => s.summary.points.status === 'passed');
+    const allPassed = subjects.every((s) => s.summary.scoreStatus === 'passed');
     if (allPassed) {
-      return { mood: 'celebrating', text: withName('Wszystkie punkty zaliczone! Jestem z Ciebie dumny', name) };
+      return { mood: 'celebrating', text: withName('Wszystko zaliczone! Jestem z Ciebie dumny', name) };
     }
     return { mood: 'happy', text: `${greet(name)} Wszystko pod kontrolą. Tak trzymaj!` };
   }

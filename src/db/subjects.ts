@@ -1,5 +1,5 @@
 import type { AssessmentDraft } from '@/lib/components';
-import type { Absence, Assessment, Subject } from '@/lib/types';
+import { PASS_GRADE, type Absence, type Assessment, type GradingMode, type Subject } from '@/lib/types';
 
 import { emptyData } from './model';
 import { getData, mutate, nextId, replaceData } from './store';
@@ -33,7 +33,9 @@ export async function getSubjectWithData(id: number): Promise<SubjectWithData | 
 export type NewSubject = {
   name: string;
   absenceLimit: number;
+  gradingMode?: GradingMode;
   passPercent: number;
+  passGrade?: number;
   assessments: AssessmentDraft[];
 };
 
@@ -44,11 +46,13 @@ export async function createSubject(input: NewSubject): Promise<number> {
       id,
       name: input.name.trim(),
       absenceLimit: input.absenceLimit,
+      gradingMode: input.gradingMode ?? 'points',
       passPercent: input.passPercent,
+      passGrade: input.passGrade ?? PASS_GRADE,
       createdAt: new Date().toISOString(),
     });
     for (const a of input.assessments) {
-      d.assessments.push({ id: nextId(d), subjectId: id, category: a.category, name: a.name, maxPoints: a.maxPoints, score: null, position: a.position });
+      d.assessments.push({ id: nextId(d), subjectId: id, category: a.category, name: a.name, maxPoints: a.maxPoints, score: null, required: a.required ?? false, position: a.position });
     }
     return id;
   });
@@ -56,7 +60,7 @@ export async function createSubject(input: NewSubject): Promise<number> {
 
 export async function updateSubject(
   id: number,
-  patch: Partial<Pick<Subject, 'name' | 'absenceLimit' | 'passPercent'>>,
+  patch: Partial<Pick<Subject, 'name' | 'absenceLimit' | 'passPercent' | 'passGrade'>>,
 ): Promise<void> {
   await mutate((d) => {
     const s = d.subjects.find((x) => x.id === id);
@@ -64,6 +68,20 @@ export async function updateSubject(
     if (patch.name?.trim()) s.name = patch.name.trim();
     if (patch.absenceLimit !== undefined) s.absenceLimit = patch.absenceLimit;
     if (patch.passPercent !== undefined) s.passPercent = patch.passPercent;
+    if (patch.passGrade !== undefined) s.passGrade = patch.passGrade;
+  });
+}
+
+/**
+ * Zmienia sposób liczenia (punkty ↔ oceny). Wpisane wyniki są czyszczone,
+ * bo punkty i oceny to inne liczby.
+ */
+export async function setGradingMode(id: number, mode: GradingMode): Promise<void> {
+  await mutate((d) => {
+    const s = d.subjects.find((x) => x.id === id);
+    if (!s || s.gradingMode === mode) return;
+    s.gradingMode = mode;
+    for (const a of d.assessments) if (a.subjectId === id) a.score = null;
   });
 }
 
@@ -108,7 +126,7 @@ export async function setAbsenceMadeUp(id: number, madeUp: boolean): Promise<voi
 
 export async function addAssessment(
   subjectId: number,
-  input: { category: string; name: string; maxPoints: number },
+  input: { category: string; name: string; maxPoints: number; required?: boolean },
 ): Promise<number> {
   return mutate((d) => {
     const positions = d.assessments.filter((a) => a.subjectId === subjectId).map((a) => a.position);
@@ -120,6 +138,7 @@ export async function addAssessment(
       name: input.name.trim(),
       maxPoints: input.maxPoints,
       score: null,
+      required: input.required ?? false,
       position: positions.length ? Math.max(...positions) + 1 : 0,
     });
     return id;
@@ -130,6 +149,13 @@ export async function setAssessmentScore(id: number, score: number | null): Prom
   await mutate((d) => {
     const a = d.assessments.find((x) => x.id === id);
     if (a) a.score = score;
+  });
+}
+
+export async function setAssessmentRequired(id: number, required: boolean): Promise<void> {
+  await mutate((d) => {
+    const a = d.assessments.find((x) => x.id === id);
+    if (a) a.required = required;
   });
 }
 
