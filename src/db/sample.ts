@@ -1,11 +1,9 @@
 // Przykładowe dane dla przycisku „Pokaż przykład”.
 
-import type { SQLiteDatabase } from 'expo-sqlite';
-
 import { expandComponents, type PointComponent } from '@/lib/components';
 import { addDays, todayISO } from '@/lib/dates';
 
-import { notifyChange } from './events';
+import { mutate, nextId } from './store';
 
 type SampleSubject = {
   name: string;
@@ -65,43 +63,35 @@ const SAMPLE: SampleSubject[] = [
   },
 ];
 
-export async function loadSampleData(db: SQLiteDatabase): Promise<void> {
+export async function loadSampleData(): Promise<void> {
   const today = todayISO();
-  await db.withTransactionAsync(async () => {
-    const txn = db;
+  await mutate((d) => {
     for (const [index, s] of SAMPLE.entries()) {
-      const res = await txn.runAsync(
-        'INSERT INTO subjects (name, absence_limit, pass_percent, created_at) VALUES (?, ?, ?, ?)',
-        s.name,
-        s.absenceLimit,
-        s.passPercent,
-        new Date(Date.now() + index).toISOString(),
-      );
-      const subjectId = res.lastInsertRowId;
+      const subjectId = nextId(d);
+      d.subjects.push({
+        id: subjectId,
+        name: s.name,
+        absenceLimit: s.absenceLimit,
+        passPercent: s.passPercent,
+        createdAt: new Date(Date.now() + index).toISOString(),
+      });
       const counters: Record<string, number> = {};
       for (const a of expandComponents(s.components)) {
         const i = counters[a.category] ?? 0;
         counters[a.category] = i + 1;
-        const score = s.scores[a.category]?.[i] ?? null;
-        await txn.runAsync(
-          'INSERT INTO assessments (subject_id, category, name, max_points, score, position) VALUES (?, ?, ?, ?, ?, ?)',
+        d.assessments.push({
+          id: nextId(d),
           subjectId,
-          a.category,
-          a.name,
-          a.maxPoints,
-          score,
-          a.position,
-        );
+          category: a.category,
+          name: a.name,
+          maxPoints: a.maxPoints,
+          score: s.scores[a.category]?.[i] ?? null,
+          position: a.position,
+        });
       }
       for (const [daysAgo, madeUp] of s.absences) {
-        await txn.runAsync(
-          'INSERT INTO absences (subject_id, date, made_up) VALUES (?, ?, ?)',
-          subjectId,
-          addDays(today, -daysAgo),
-          madeUp ? 1 : 0,
-        );
+        d.absences.push({ id: nextId(d), subjectId, date: addDays(today, -daysAgo), madeUp });
       }
     }
   });
-  notifyChange();
 }

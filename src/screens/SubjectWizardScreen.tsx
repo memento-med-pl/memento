@@ -1,7 +1,6 @@
 // Kreator przedmiotu: jedno pytanie na ekran, Kostek prowadzi, pasek postępu na górze.
 
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -34,7 +33,6 @@ const STEPS = ['name', 'limit', 'threshold', 'points', 'summary'] as const;
 type Step = (typeof STEPS)[number];
 
 export function SubjectWizardScreen() {
-  const db = useSQLiteContext();
   const settings = useAppSettings();
   const { data: existing } = useLiveQuery(listSubjectsWithData);
 
@@ -69,7 +67,7 @@ export function SubjectWizardScreen() {
   async function save() {
     setSaving(true);
     try {
-      await createSubject(db, {
+      await createSubject({
         name: subject,
         absenceLimit,
         passPercent,

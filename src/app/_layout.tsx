@@ -3,14 +3,13 @@ import '@/theme/interop';
 
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { DATABASE_NAME, migrate } from '@/db/schema';
+import { StoreProvider } from '@/db/StoreProvider';
 import '@/services/reminders'; // ustawia obsługę powiadomień
 import { getColors } from '@/theme/colors';
 import { FONT_ASSETS } from '@/theme/fonts';
@@ -22,11 +21,6 @@ export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   const reduceMotion = useReducedMotion();
   const c = getColors(dark);
-
-  // Przeglądarka: poproś o trwałe przechowywanie danych (mniejsze ryzyko, że Safari je usunie).
-  useEffect(() => {
-    if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
-  }, []);
 
   // Przeglądarka: tryb ciemny wg ustawień systemu (Tailwind darkMode: 'class').
   useEffect(() => {
@@ -46,7 +40,7 @@ export default function RootLayout() {
       <ThemeProvider
         value={{ ...navTheme, colors: { ...navTheme.colors, background: c.canvas, card: c.surface, primary: c.accent, text: c.ink } }}
       >
-        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
+        <StoreProvider>
           <StatusBar style={dark ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
@@ -56,6 +50,7 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="index" options={{ animation: 'none' }} />
+            <Stack.Screen name="install" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             <Stack.Screen name="welcome" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             <Stack.Screen name="(tabs)" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             <Stack.Screen
@@ -75,7 +70,7 @@ export default function RootLayout() {
               options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
             />
           </Stack>
-        </SQLiteProvider>
+        </StoreProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

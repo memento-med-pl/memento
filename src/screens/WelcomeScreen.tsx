@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -10,11 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { loadSampleData } from '@/db/sample';
-import { setSetting } from '@/db/settings';
+import { updateSettings } from '@/db/settings';
 import { enterUp } from '@/theme/motion';
 
 export function WelcomeScreen() {
-  const db = useSQLiteContext();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<'start' | 'sample' | null>(null);
   const trimmed = name.trim();
@@ -26,9 +24,9 @@ export function WelcomeScreen() {
   async function finish(withSample: boolean) {
     setBusy(withSample ? 'sample' : 'start');
     try {
-      await setSetting(db, 'userName', trimmed);
-      if (withSample) await loadSampleData(db);
-      await setSetting(db, 'onboarded', '1');
+      await updateSettings({ userName: trimmed });
+      if (withSample) await loadSampleData();
+      await updateSettings({ onboarded: true });
       router.replace('/home');
       // Bez przykładu od razu prowadzimy do dodania pierwszego przedmiotu.
       if (!withSample) router.push('/subject/new');

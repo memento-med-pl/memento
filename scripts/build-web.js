@@ -3,7 +3,7 @@
 //   EXPO_BASE_URL=/memento npm run build:web – np. GitHub Pages: https://<login>.github.io/memento/
 //
 // Po eksporcie Expo dopisuje: manifest (instalacja na ekranie początkowym), ikony,
-// service worker (offline + nagłówki dla bazy SQLite) i 404.html (odświeżanie podstron).
+// service worker (tryb offline) i 404.html (odświeżanie podstron).
 
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -18,50 +18,13 @@ execSync('npx expo export --platform web --clear', { cwd: root, stdio: 'inherit'
 const indexPath = path.join(dist, 'index.html');
 let html = fs.readFileSync(indexPath, 'utf8');
 
-// 1) Skrypty aplikacji ładujemy dopiero, gdy strona ma „cross-origin isolation”
-//    (wymaga tego baza danych w przeglądarce).
-const scripts = [];
-html = html.replace(/<script src="([^"]+)" defer><\/script>/g, (_, src) => {
-  scripts.push(src);
-  return '';
-});
-if (scripts.length === 0) throw new Error('Nie znaleziono skryptów aplikacji w index.html');
-
-const loader = `<script>
-(function () {
-  var base = ${JSON.stringify(base)};
-  var scripts = ${JSON.stringify(scripts)};
-  var started = false;
-  function start() {
-    if (started) return;
-    started = true;
-    scripts.forEach(function (src) {
-      var s = document.createElement('script');
-      s.src = src;
-      s.async = false;
-      document.body.appendChild(s);
-    });
-  }
-  if (window.crossOriginIsolated) {
-    sessionStorage.removeItem('memento-coi');
-    start();
-  }
-  if (!('serviceWorker' in navigator)) return start();
-  navigator.serviceWorker
-    .register(base + '/sw.js', { scope: base + '/' })
-    .then(function () {
-      if (started) return;
-      return navigator.serviceWorker.ready.then(function () {
-        if (sessionStorage.getItem('memento-coi') !== '1') {
-          sessionStorage.setItem('memento-coi', '1');
-          location.reload();
-        } else {
-          start();
-        }
-      });
-    })
-    .catch(start);
-})();
+// 1) Service worker: tryb offline.
+const swRegister = `<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register(${JSON.stringify(base + '/sw.js')}, { scope: ${JSON.stringify(base + '/')} });
+  });
+}
 </script>`;
 
 // 2) Metadane PWA.
@@ -78,7 +41,7 @@ html = html
   .replace('shrink-to-fit=no', 'shrink-to-fit=no, viewport-fit=cover')
   .replace('<meta httpEquiv="X-UA-Compatible" content="IE=edge" />', '')
   .replace('</head>', `${head}</head>`)
-  .replace('</body>', `${loader}\n</body>`);
+  .replace('</body>', `${swRegister}\n</body>`);
 fs.writeFileSync(indexPath, html);
 // GitHub Pages: nieznane adresy (np. /subject/3 po odświeżeniu) dostają 404.html = aplikacja.
 fs.writeFileSync(path.join(dist, '404.html'), html);

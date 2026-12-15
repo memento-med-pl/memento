@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, View } from 'react-native';
 
 import { CountdownBadge } from '@/components/calendar/EventRow';
@@ -22,8 +21,7 @@ import { cancelReminder } from '@/services/reminders';
 import { useColors } from '@/theme/colors';
 
 export function EventDetailScreen({ id }: { id: number }) {
-  const db = useSQLiteContext();
-  const { data: event, loading } = useLiveQuery((d) => getEvent(d, id), [id]);
+  const { data: event, loading } = useLiveQuery(() => getEvent(id), [id]);
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
 
   if (!event) {
@@ -61,7 +59,7 @@ export function EventDetailScreen({ id }: { id: number }) {
   async function confirmDelete() {
     if (!(await confirmAsync('Usunąć wpis?', event!.title))) return;
     await cancelReminder(event!.notificationId);
-    await deleteEvent(db, event!.id);
+    await deleteEvent(event!.id);
     router.back();
   }
 

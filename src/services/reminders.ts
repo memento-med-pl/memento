@@ -1,7 +1,6 @@
 // Lokalne powiadomienia (expo-notifications): przypomnienie dzień przed wpisem o 18:00.
 
 import * as Notifications from 'expo-notifications';
-import type { SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 
 import { setEventNotificationId } from '@/db/calendar';
@@ -34,7 +33,6 @@ export async function ensureNotificationPermission(): Promise<boolean> {
  * i zapisuje identyfikator powiadomienia w bazie.
  */
 export async function syncReminder(
-  db: SQLiteDatabase,
   event: CalendarEvent,
   subjectName: string | null,
 ): Promise<void> {
@@ -56,7 +54,7 @@ export async function syncReminder(
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
       });
     }
-    await setEventNotificationId(db, event.id, newId);
+    await setEventNotificationId(event.id, newId);
   } catch (e) {
     console.warn('Nie udało się ustawić przypomnienia', e);
   }

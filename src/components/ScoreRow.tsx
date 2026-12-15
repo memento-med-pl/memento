@@ -1,4 +1,3 @@
-import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -27,7 +26,6 @@ export function ScoreRow({
   eventDate?: string | null;
   onPressDate?: () => void;
 }) {
-  const db = useSQLiteContext();
   const c = useColors();
   const [text, setText] = useState(a.score === null ? '' : formatNumber(a.score));
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +46,7 @@ export function ScoreRow({
       return;
     }
     setError(null);
-    if (parsed !== a.score) setAssessmentScore(db, a.id, parsed);
+    if (parsed !== a.score) setAssessmentScore(a.id, parsed);
   }
 
   const dateLabel = eventDate

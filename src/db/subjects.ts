@@ -1,84 +1,33 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
-
 import type { AssessmentDraft } from '@/lib/components';
 import type { Absence, Assessment, Subject } from '@/lib/types';
 
-import { notifyChange } from './events';
-
-type SubjectRow = {
-  id: number;
-  name: string;
-  absence_limit: number;
-  pass_percent: number;
-  created_at: string;
-};
-type AbsenceRow = { id: number; subject_id: number; date: string; made_up: number };
-type AssessmentRow = {
-  id: number;
-  subject_id: number;
-  category: string;
-  name: string;
-  max_points: number;
-  score: number | null;
-  position: number;
-};
-
-const toSubject = (r: SubjectRow): Subject => ({
-  id: r.id,
-  name: r.name,
-  absenceLimit: r.absence_limit,
-  passPercent: r.pass_percent,
-  createdAt: r.created_at,
-});
-const toAbsence = (r: AbsenceRow): Absence => ({
-  id: r.id,
-  subjectId: r.subject_id,
-  date: r.date,
-  madeUp: r.made_up === 1,
-});
-const toAssessment = (r: AssessmentRow): Assessment => ({
-  id: r.id,
-  subjectId: r.subject_id,
-  category: r.category,
-  name: r.name,
-  maxPoints: r.max_points,
-  score: r.score,
-  position: r.position,
-});
+import { emptyData } from './model';
+import { getData, mutate, nextId, replaceData } from './store';
 
 export type SubjectWithData = Subject & { absences: Absence[]; assessments: Assessment[] };
 
-/** Wszystkie przedmioty razem z nieobecnościami i punktami (3 zapytania). */
-export async function listSubjectsWithData(db: SQLiteDatabase): Promise<SubjectWithData[]> {
-  const [subjects, absences, assessments] = await Promise.all([
-    db.getAllAsync<SubjectRow>('SELECT * FROM subjects ORDER BY created_at, id'),
-    db.getAllAsync<AbsenceRow>('SELECT * FROM absences ORDER BY date DESC, id DESC'),
-    db.getAllAsync<AssessmentRow>('SELECT * FROM assessments ORDER BY position, id'),
-  ]);
-  return subjects.map((s) => ({
-    ...toSubject(s),
-    absences: absences.filter((a) => a.subject_id === s.id).map(toAbsence),
-    assessments: assessments.filter((a) => a.subject_id === s.id).map(toAssessment),
-  }));
+const byDateDesc = (a: Absence, b: Absence) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1);
+const byPosition = (a: Assessment, b: Assessment) => a.position - b.position || a.id - b.id;
+
+function withData(s: Subject): SubjectWithData {
+  const d = getData();
+  return {
+    ...s,
+    absences: d.absences.filter((a) => a.subjectId === s.id).sort(byDateDesc),
+    assessments: d.assessments.filter((a) => a.subjectId === s.id).sort(byPosition),
+  };
 }
 
-export async function getSubjectWithData(
-  db: SQLiteDatabase,
-  id: number,
-): Promise<SubjectWithData | null> {
-  const s = await db.getFirstAsync<SubjectRow>('SELECT * FROM subjects WHERE id = ?', id);
-  if (!s) return null;
-  const [absences, assessments] = await Promise.all([
-    db.getAllAsync<AbsenceRow>(
-      'SELECT * FROM absences WHERE subject_id = ? ORDER BY date DESC, id DESC',
-      id,
-    ),
-    db.getAllAsync<AssessmentRow>(
-      'SELECT * FROM assessments WHERE subject_id = ? ORDER BY position, id',
-      id,
-    ),
-  ]);
-  return { ...toSubject(s), absences: absences.map(toAbsence), assessments: assessments.map(toAssessment) };
+/** Wszystkie przedmioty razem z nieobecnościami i punktami. */
+export async function listSubjectsWithData(): Promise<SubjectWithData[]> {
+  return [...getData().subjects]
+    .sort((a, b) => (a.createdAt === b.createdAt ? a.id - b.id : a.createdAt < b.createdAt ? -1 : 1))
+    .map(withData);
+}
+
+export async function getSubjectWithData(id: number): Promise<SubjectWithData | null> {
+  const s = getData().subjects.find((x) => x.id === id);
+  return s ? withData(s) : null;
 }
 
 export type NewSubject = {
@@ -88,117 +37,111 @@ export type NewSubject = {
   assessments: AssessmentDraft[];
 };
 
-export async function createSubject(db: SQLiteDatabase, input: NewSubject): Promise<number> {
-  let id = 0;
-  await db.withTransactionAsync(async () => {
-    const txn = db;
-    const res = await txn.runAsync(
-      'INSERT INTO subjects (name, absence_limit, pass_percent, created_at) VALUES (?, ?, ?, ?)',
-      input.name.trim(),
-      input.absenceLimit,
-      input.passPercent,
-      new Date().toISOString(),
-    );
-    id = res.lastInsertRowId;
+export async function createSubject(input: NewSubject): Promise<number> {
+  return mutate((d) => {
+    const id = nextId(d);
+    d.subjects.push({
+      id,
+      name: input.name.trim(),
+      absenceLimit: input.absenceLimit,
+      passPercent: input.passPercent,
+      createdAt: new Date().toISOString(),
+    });
     for (const a of input.assessments) {
-      await txn.runAsync(
-        'INSERT INTO assessments (subject_id, category, name, max_points, score, position) VALUES (?, ?, ?, ?, NULL, ?)',
-        id,
-        a.category,
-        a.name,
-        a.maxPoints,
-        a.position,
-      );
+      d.assessments.push({ id: nextId(d), subjectId: id, category: a.category, name: a.name, maxPoints: a.maxPoints, score: null, position: a.position });
     }
+    return id;
   });
-  notifyChange();
-  return id;
 }
 
 export async function updateSubject(
-  db: SQLiteDatabase,
   id: number,
   patch: Partial<Pick<Subject, 'name' | 'absenceLimit' | 'passPercent'>>,
 ): Promise<void> {
-  const current = await db.getFirstAsync<SubjectRow>('SELECT * FROM subjects WHERE id = ?', id);
-  if (!current) return;
-  await db.runAsync(
-    'UPDATE subjects SET name = ?, absence_limit = ?, pass_percent = ? WHERE id = ?',
-    patch.name?.trim() || current.name,
-    patch.absenceLimit ?? current.absence_limit,
-    patch.passPercent ?? current.pass_percent,
-    id,
-  );
-  notifyChange();
+  await mutate((d) => {
+    const s = d.subjects.find((x) => x.id === id);
+    if (!s) return;
+    if (patch.name?.trim()) s.name = patch.name.trim();
+    if (patch.absenceLimit !== undefined) s.absenceLimit = patch.absenceLimit;
+    if (patch.passPercent !== undefined) s.passPercent = patch.passPercent;
+  });
 }
 
-export async function deleteSubject(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync('DELETE FROM subjects WHERE id = ?', id);
-  notifyChange();
+/** Usuwa przedmiot z nieobecnościami i punktami; wpisy w kalendarzu zostają (bez przedmiotu). */
+export async function deleteSubject(id: number): Promise<void> {
+  await mutate((d) => {
+    const removedAssessments = new Set(d.assessments.filter((a) => a.subjectId === id).map((a) => a.id));
+    d.subjects = d.subjects.filter((s) => s.id !== id);
+    d.absences = d.absences.filter((a) => a.subjectId !== id);
+    d.assessments = d.assessments.filter((a) => a.subjectId !== id);
+    for (const e of d.events) {
+      if (e.subjectId === id) e.subjectId = null;
+      if (e.assessmentId !== null && removedAssessments.has(e.assessmentId)) e.assessmentId = null;
+    }
+  });
 }
 
 // ---------- Nieobecności ----------
 
-export async function addAbsence(db: SQLiteDatabase, subjectId: number, date: string): Promise<number> {
-  const res = await db.runAsync(
-    'INSERT INTO absences (subject_id, date, made_up) VALUES (?, ?, 0)',
-    subjectId,
-    date,
-  );
-  notifyChange();
-  return res.lastInsertRowId;
+export async function addAbsence(subjectId: number, date: string): Promise<number> {
+  return mutate((d) => {
+    const id = nextId(d);
+    d.absences.push({ id, subjectId, date, madeUp: false });
+    return id;
+  });
 }
 
-export async function deleteAbsence(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync('DELETE FROM absences WHERE id = ?', id);
-  notifyChange();
+export async function deleteAbsence(id: number): Promise<void> {
+  await mutate((d) => {
+    d.absences = d.absences.filter((a) => a.id !== id);
+  });
 }
 
-export async function setAbsenceMadeUp(db: SQLiteDatabase, id: number, madeUp: boolean): Promise<void> {
-  await db.runAsync('UPDATE absences SET made_up = ? WHERE id = ?', madeUp ? 1 : 0, id);
-  notifyChange();
+export async function setAbsenceMadeUp(id: number, madeUp: boolean): Promise<void> {
+  await mutate((d) => {
+    const a = d.absences.find((x) => x.id === id);
+    if (a) a.madeUp = madeUp;
+  });
 }
 
 // ---------- Punkty ----------
 
 export async function addAssessment(
-  db: SQLiteDatabase,
   subjectId: number,
   input: { category: string; name: string; maxPoints: number },
 ): Promise<number> {
-  const row = await db.getFirstAsync<{ next: number }>(
-    'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM assessments WHERE subject_id = ?',
-    subjectId,
-  );
-  const res = await db.runAsync(
-    'INSERT INTO assessments (subject_id, category, name, max_points, score, position) VALUES (?, ?, ?, ?, NULL, ?)',
-    subjectId,
-    input.category.trim(),
-    input.name.trim(),
-    input.maxPoints,
-    row?.next ?? 0,
-  );
-  notifyChange();
-  return res.lastInsertRowId;
+  return mutate((d) => {
+    const positions = d.assessments.filter((a) => a.subjectId === subjectId).map((a) => a.position);
+    const id = nextId(d);
+    d.assessments.push({
+      id,
+      subjectId,
+      category: input.category.trim(),
+      name: input.name.trim(),
+      maxPoints: input.maxPoints,
+      score: null,
+      position: positions.length ? Math.max(...positions) + 1 : 0,
+    });
+    return id;
+  });
 }
 
-export async function setAssessmentScore(
-  db: SQLiteDatabase,
-  id: number,
-  score: number | null,
-): Promise<void> {
-  await db.runAsync('UPDATE assessments SET score = ? WHERE id = ?', score, id);
-  notifyChange();
+export async function setAssessmentScore(id: number, score: number | null): Promise<void> {
+  await mutate((d) => {
+    const a = d.assessments.find((x) => x.id === id);
+    if (a) a.score = score;
+  });
 }
 
-export async function deleteAssessment(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync('DELETE FROM assessments WHERE id = ?', id);
-  notifyChange();
+export async function deleteAssessment(id: number): Promise<void> {
+  await mutate((d) => {
+    d.assessments = d.assessments.filter((a) => a.id !== id);
+    for (const e of d.events) if (e.assessmentId === id) e.assessmentId = null;
+  });
 }
 
 // ---------- Wszystko ----------
 
-export async function clearAllData(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync('DELETE FROM events; DELETE FROM absences; DELETE FROM assessments; DELETE FROM subjects; DELETE FROM settings;');
-  notifyChange();
+export async function clearAllData(): Promise<void> {
+  await replaceData(emptyData());
 }

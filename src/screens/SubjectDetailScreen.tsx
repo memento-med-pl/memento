@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -46,7 +45,7 @@ type Tab = 'absences' | 'points' | 'settings';
 
 export function SubjectDetailScreen({ id }: { id: number }) {
   const settings = useAppSettings();
-  const { data: subject, loading } = useLiveQuery((db) => getSubjectWithData(db, id), [id]);
+  const { data: subject, loading } = useLiveQuery(() => getSubjectWithData(id), [id]);
   const [tab, setTab] = useState<Tab>('points');
   const snack = useSnackbar();
 
@@ -141,19 +140,18 @@ function Overview({ summary }: { summary: SubjectSummary }) {
 // ---------- Nieobecności ----------
 
 function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: ReturnType<typeof useSnackbar> }) {
-  const db = useSQLiteContext();
   const c = useColors();
   const [adding, setAdding] = useState(false);
   const [date, setDate] = useState(todayISO());
 
   async function confirmAdd() {
-    const newId = await addAbsence(db, subject.id, date);
+    const newId = await addAbsence(subject.id, date);
     setAdding(false);
-    snack.show(`Dodano nieobecność: ${formatDateWithWeekday(date)}`, 'Cofnij', () => deleteAbsence(db, newId));
+    snack.show(`Dodano nieobecność: ${formatDateWithWeekday(date)}`, 'Cofnij', () => deleteAbsence(newId));
   }
 
   async function remove(id: number, iso: string) {
-    if (await confirmAsync('Usunąć nieobecność?', formatDateWithWeekday(iso))) deleteAbsence(db, id);
+    if (await confirmAsync('Usunąć nieobecność?', formatDateWithWeekday(iso))) deleteAbsence(id);
   }
 
   return (
@@ -191,7 +189,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
             accessibilityRole="checkbox"
             accessibilityState={{ checked: a.madeUp }}
             accessibilityLabel={`${formatDateWithWeekday(a.date)}, odrobione`}
-            onPress={() => setAbsenceMadeUp(db, a.id, !a.madeUp)}
+            onPress={() => setAbsenceMadeUp(a.id, !a.madeUp)}
             className="min-h-[48px] flex-1 flex-row items-center gap-3 rounded-xl px-2 active:bg-line dark:active:bg-line-dark"
           >
             <Ionicons
@@ -216,7 +214,6 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
 // ---------- Punkty ----------
 
 function PointsTab({ subject }: { subject: SubjectWithData }) {
-  const db = useSQLiteContext();
   const [adding, setAdding] = useState(false);
   const { data: events } = useLiveQuery(listEvents);
   // pozycja punktowa → najbliższy połączony wpis w kalendarzu
@@ -236,7 +233,7 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
   }, [subject.assessments]);
 
   async function remove(a: Assessment) {
-    if (await confirmAsync(`Usunąć „${a.name}”?`, 'Ta pozycja zniknie z punktacji.')) deleteAssessment(db, a.id);
+    if (await confirmAsync(`Usunąć „${a.name}”?`, 'Ta pozycja zniknie z punktacji.')) deleteAssessment(a.id);
   }
 
   return (
@@ -283,7 +280,7 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
           categories={groups.map(([c]) => c)}
           onCancel={() => setAdding(false)}
           onAdd={async (input) => {
-            await addAssessment(db, subject.id, input);
+            await addAssessment(subject.id, input);
             setAdding(false);
           }}
         />
@@ -344,7 +341,6 @@ function AddAssessmentForm({
 // ---------- Ustawienia ----------
 
 function SettingsTab({ subject }: { subject: SubjectWithData }) {
-  const db = useSQLiteContext();
 
   async function confirmDelete() {
     const ok = await confirmAsync(
@@ -352,7 +348,7 @@ function SettingsTab({ subject }: { subject: SubjectWithData }) {
       'Znikną też wszystkie jego nieobecności i punkty. Tego nie da się cofnąć.',
     );
     if (!ok) return;
-    await deleteSubject(db, subject.id);
+    await deleteSubject(subject.id);
     router.back();
   }
 
@@ -362,7 +358,7 @@ function SettingsTab({ subject }: { subject: SubjectWithData }) {
         <AppText variant="heading">Limit nieobecności</AppText>
         <Stepper
           value={subject.absenceLimit}
-          onChange={(v) => updateSubject(db, subject.id, { absenceLimit: v })}
+          onChange={(v) => updateSubject(subject.id, { absenceLimit: v })}
           min={0}
           max={30}
           label="Limit nieobecności"
@@ -372,7 +368,7 @@ function SettingsTab({ subject }: { subject: SubjectWithData }) {
         <AppText variant="heading">Próg zaliczenia</AppText>
         <Stepper
           value={subject.passPercent}
-          onChange={(v) => updateSubject(db, subject.id, { passPercent: v })}
+          onChange={(v) => updateSubject(subject.id, { passPercent: v })}
           min={1}
           max={100}
           suffix="%"

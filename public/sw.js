@@ -1,20 +1,17 @@
-// Service worker memento:
-// 1) tryb offline – zapamiętuje pliki aplikacji (najpierw sieć, potem pamięć),
-// 2) dodaje nagłówki „cross-origin isolation”, których wymaga baza SQLite w przeglądarce
-//    (zwykłe hostingi, np. GitHub Pages, nie pozwalają ich ustawić).
+// Service worker memento: tryb offline – zapamiętuje pliki aplikacji
+// (najpierw sieć, a bez internetu wersja z pamięci).
 const CACHE = 'memento-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-
-function withIsolation(response) {
-  if (!response || response.status === 0 || response.type === 'opaque') return response;
-  const headers = new Headers(response.headers);
-  headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
-  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    (async () => {
+      // usuń stare wersje pamięci
+      for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  ),
+);
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -25,12 +22,12 @@ self.addEventListener('fetch', (event) => {
       try {
         const res = await fetch(req);
         if (res.ok) cache.put(req, res.clone());
-        return withIsolation(res);
+        return res;
       } catch {
         const cached =
           (await cache.match(req)) ||
           (req.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href) : undefined);
-        return cached ? withIsolation(cached) : Response.error();
+        return cached || Response.error();
       }
     })(),
   );

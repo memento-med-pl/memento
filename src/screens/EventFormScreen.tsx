@@ -1,7 +1,6 @@
 // Dodawanie i edycja wpisu w kalendarzu.
 
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
@@ -42,7 +41,6 @@ export type EventFormParams = {
 };
 
 export function EventFormScreen({ id, date: initialDate, type: initialType, subjectId: initialSubject, assessmentId: initialAssessment }: EventFormParams) {
-  const db = useSQLiteContext();
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const editing = id !== undefined;
 
@@ -68,7 +66,7 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
   // Edycja: wczytaj wpis.
   useEffect(() => {
     if (!editing) return;
-    getEvent(db, id).then((e) => {
+    getEvent(id).then((e) => {
       if (!e) return;
       setType(e.type);
       setTitle(e.title);
@@ -85,7 +83,7 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
       setMonth({ year: d.getFullYear(), month: d.getMonth() });
       setLoaded(true);
     });
-  }, [db, editing, id]);
+  }, [editing, id]);
 
   // Nowy wpis z pozycji punktowej: ustaw typ wg grupy.
   const subject = subjects?.find((s) => s.id === subjectId) ?? null;
@@ -146,10 +144,10 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
         remind,
         countdown: countdownOn,
       };
-      const eventId = editing ? id : await createEvent(db, input);
-      if (editing) await updateEvent(db, id, input);
-      const saved = await getEvent(db, eventId);
-      if (saved) await syncReminder(db, saved, subject?.name ?? null);
+      const eventId = editing ? id : await createEvent(input);
+      if (editing) await updateEvent(id, input);
+      const saved = await getEvent(eventId);
+      if (saved) await syncReminder(saved, subject?.name ?? null);
       router.back();
     } finally {
       setSaving(false);

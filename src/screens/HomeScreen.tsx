@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { BackupReminder } from '@/components/BackupReminder';
 import { CountdownStrip } from '@/components/calendar/CountdownStrip';
+import { InstallBanner } from '@/components/InstallBanner';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { SubjectCard } from '@/components/SubjectCard';
 import { AppText } from '@/components/ui/AppText';
@@ -23,7 +24,6 @@ import { homeLineWithReminder } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
 
 export function HomeScreen() {
-  const db = useSQLiteContext();
   const settings = useAppSettings();
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const { data: events } = useLiveQuery(listEvents);
@@ -49,10 +49,10 @@ export function HomeScreen() {
   const countdowns = countdownEvents(events ?? [], today);
 
   async function quickAbsence(subjectId: number, subjectName: string) {
-    const id = await addAbsence(db, subjectId, todayISO());
+    const id = await addAbsence(subjectId, todayISO());
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     snack.show(`Dodano dzisiejszą nieobecność: ${subjectName}`, 'Cofnij', () => {
-      deleteAbsence(db, id);
+      deleteAbsence(id);
     });
   }
 
@@ -68,7 +68,11 @@ export function HomeScreen() {
           </View>
         }
       >
+        <InstallBanner />
         <KostekSays mood={line.mood} text={line.text} size={96} />
+        {settings && (
+          <BackupReminder settings={settings} hasData={items.length > 0 || (events?.length ?? 0) > 0} />
+        )}
 
         <CountdownStrip
           events={countdowns}

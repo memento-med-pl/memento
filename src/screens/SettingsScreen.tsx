@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -12,23 +11,26 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { loadSampleData } from '@/db/sample';
-import { setSetting } from '@/db/settings';
+import { updateSettings } from '@/db/settings';
 import { clearAllData } from '@/db/subjects';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useBackup } from '@/hooks/useBackup';
+import { lastBackupLabel } from '@/lib/backup';
 import { cancelAllReminders } from '@/services/reminders';
 
 export function SettingsScreen() {
-  const db = useSQLiteContext();
   const settings = useAppSettings();
   const [name, setName] = useState('');
   const [saved, setSaved] = useState(false);
+  const [backupDone, setBackupDone] = useState(false);
+  const backup = useBackup();
 
   useEffect(() => {
     if (settings) setName(settings.userName);
   }, [settings?.userName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveName() {
-    await setSetting(db, 'userName', name.trim());
+    await updateSettings({ userName: name.trim() });
     setSaved(true);
   }
 
@@ -40,7 +42,7 @@ export function SettingsScreen() {
     );
     if (!ok) return;
     await cancelAllReminders();
-    await clearAllData(db);
+    await clearAllData();
     if (router.canDismiss()) router.dismissAll();
     router.replace('/welcome');
   }
@@ -48,8 +50,14 @@ export function SettingsScreen() {
   return (
     <Screen header={<ScreenHeader title="Ustawienia" backIcon="close" />}>
       <KostekSays
-        mood="happy"
-        text={saved ? `Zapisane! Od teraz mówię do Ciebie: ${name.trim() || 'bez imienia'}.` : 'Tu możesz zmienić imię albo zacząć od nowa.'}
+        mood={backupDone ? 'celebrating' : 'happy'}
+        text={
+          backupDone
+            ? 'Kopia zapisana! Dane są bezpieczne.'
+            : saved
+              ? `Zapisane! Od teraz mówię do Ciebie: ${name.trim() || 'bez imienia'}.`
+              : 'Tu zmienisz imię, zapiszesz kopię danych albo zaczniesz od nowa.'
+        }
         size={72}
       />
       <Card className="gap-3">
@@ -65,6 +73,30 @@ export function SettingsScreen() {
         />
         <Button label="Zapisz imię" variant="secondary" onPress={saveName} disabled={name.trim() === (settings?.userName ?? '')} />
       </Card>
+      {backup.supported && (
+        <Card className="gap-3">
+          <AppText variant="heading">Kopia zapasowa</AppText>
+          <AppText variant="caption" tone="muted">
+            Ostatnia kopia: {lastBackupLabel(settings?.lastBackupAt ?? null)}. Plik .json zachowaj np. w Plikach albo na
+            iCloud – wczytasz go nawet na nowym telefonie.
+          </AppText>
+          <Button
+            label="Zapisz kopię"
+            icon="download-outline"
+            onPress={async () => {
+              if (await backup.save()) setBackupDone(true);
+            }}
+            loading={backup.busy === 'save'}
+          />
+          <Button
+            label="Wczytaj kopię"
+            variant="secondary"
+            icon="cloud-upload-outline"
+            onPress={backup.load}
+            loading={backup.busy === 'load'}
+          />
+        </Card>
+      )}
       <Card className="gap-3">
         <AppText variant="heading">Dane</AppText>
         <AppText variant="caption" tone="muted">
@@ -77,7 +109,7 @@ export function SettingsScreen() {
           variant="secondary"
           icon="sparkles-outline"
           onPress={async () => {
-            await loadSampleData(db);
+            await loadSampleData();
             router.back();
           }}
         />
