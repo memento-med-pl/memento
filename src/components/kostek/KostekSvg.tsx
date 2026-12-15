@@ -337,21 +337,38 @@ export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle 
         <Vertebra key={y} y={y} w={6} h={3.4} />
       ))}
 
-      {/* stetoskop przewieszony przez szyję */}
+      {/* stetoskop przewieszony przez szyję: z lewej głowica, z prawej słuchawki */}
       <Path
-        d="M48 89 C46 82 50 79 60 79 C70 79 74 82 72 89"
-        stroke={TUBE}
-        strokeWidth={2.2}
+        d="M49.5 90 C47 82 51 78.5 60 78.5 C69 78.5 73 82 70.5 90"
+        stroke={OUTLINE}
+        strokeWidth={4.2}
         strokeLinecap="round"
         fill="none"
       />
-      {/* lewa końcówka z głowicą */}
-      <Path d="M48 89 C45.5 97 44.5 104 46 110" stroke={TUBE} strokeWidth={2.2} strokeLinecap="round" fill="none" />
-      <Circle cx={46.2} cy={113.4} r={3.8} fill={METAL} stroke={OUTLINE} strokeWidth={1.2} />
-      <Circle cx={46.2} cy={113.4} r={1.6} fill="#FFFFFF" />
-      {/* prawa końcówka – słuchawki */}
-      <Path d="M72 89 C74 94 74.5 98 73.5 101" stroke={TUBE} strokeWidth={2.2} strokeLinecap="round" fill="none" />
-      <Circle cx={73.3} cy={102.4} r={1.7} fill={METAL} stroke={OUTLINE} strokeWidth={0.9} />
+      <Path
+        d="M49.5 90 C47 82 51 78.5 60 78.5 C69 78.5 73 82 70.5 90"
+        stroke={TUBE}
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* lewa strona: rurka + głowica */}
+      <Path d="M49.5 90 C47.5 98 47.5 104 49 110" stroke={OUTLINE} strokeWidth={4.2} strokeLinecap="round" fill="none" />
+      <Path d="M49.5 90 C47.5 98 47.5 104 49 110" stroke={TUBE} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+      <Rect x={47.5} y={109} width={3.4} height={3.4} rx={0.8} fill={METAL} stroke={OUTLINE} strokeWidth={1} />
+      <Circle cx={49.2} cy={116.2} r={4.6} fill={METAL} stroke={OUTLINE} strokeWidth={1.3} />
+      <Circle cx={49.2} cy={116.2} r={2.4} fill="#FFFFFF" stroke={OUTLINE} strokeWidth={0.8} />
+      {/* prawa strona: rurka rozdziela się na dwie metalowe słuchawki */}
+      <Path d="M70.5 90 C72.5 96 73 100 72 104" stroke={OUTLINE} strokeWidth={4.2} strokeLinecap="round" fill="none" />
+      <Path d="M70.5 90 C72.5 96 73 100 72 104" stroke={TUBE} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+      {['M72 104 L68.5 112.5', 'M72 104 L76 112'].map((d) => (
+        <G key={d}>
+          <Path d={d} stroke={OUTLINE} strokeWidth={3} strokeLinecap="round" />
+          <Path d={d} stroke={METAL} strokeWidth={1.4} strokeLinecap="round" />
+        </G>
+      ))}
+      <Circle cx={68.2} cy={113.6} r={1.9} fill={OUTLINE} />
+      <Circle cx={76.3} cy={113.1} r={1.9} fill={OUTLINE} />
 
       {/* głowa (przechyla się) */}
       <G transform={`rotate(${tilt} 60 78)`}>
