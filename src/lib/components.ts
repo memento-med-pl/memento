@@ -1,0 +1,58 @@
+// Składniki punktacji w kreatorze, np. „Wejściówki: 10 × 5 pkt”,
+// i zamiana ich na pojedyncze pozycje punktowe.
+
+export type PointComponent = {
+  /** Nazwa grupy w liczbie mnogiej, np. „Wejściówki”. */
+  category: string;
+  /** Nazwa pojedynczej pozycji, np. „Wejściówka”. */
+  itemName: string;
+  count: number;
+  pointsEach: number;
+};
+
+export const COMPONENT_PRESETS: PointComponent[] = [
+  { category: 'Wejściówki', itemName: 'Wejściówka', count: 10, pointsEach: 5 },
+  { category: 'Kolokwia', itemName: 'Kolokwium', count: 3, pointsEach: 20 },
+  { category: 'Sprawozdania', itemName: 'Sprawozdanie', count: 5, pointsEach: 2 },
+  { category: 'Aktywność', itemName: 'Aktywność', count: 1, pointsEach: 5 },
+  { category: 'Egzamin', itemName: 'Egzamin', count: 1, pointsEach: 50 },
+];
+
+export const SUBJECT_SUGGESTIONS = [
+  'Anatomia',
+  'Histologia',
+  'Biochemia',
+  'Chemia medyczna',
+  'Biofizyka',
+  'Biologia molekularna',
+  'Fizjologia',
+  'Łacina',
+];
+
+export type AssessmentDraft = {
+  category: string;
+  name: string;
+  maxPoints: number;
+  position: number;
+};
+
+/** „Kolokwia: 3 × 20 pkt” → Kolokwium 1, Kolokwium 2, Kolokwium 3 (po 20 pkt). */
+export function expandComponents(components: PointComponent[]): AssessmentDraft[] {
+  const out: AssessmentDraft[] = [];
+  for (const c of components) {
+    const count = Math.max(0, Math.floor(c.count));
+    for (let i = 1; i <= count; i++) {
+      out.push({
+        category: c.category,
+        name: count === 1 ? c.itemName : `${c.itemName} ${i}`,
+        maxPoints: c.pointsEach,
+        position: out.length,
+      });
+    }
+  }
+  return out;
+}
+
+export function componentTotal(components: PointComponent[]): number {
+  return components.reduce((sum, c) => sum + c.count * c.pointsEach, 0);
+}
