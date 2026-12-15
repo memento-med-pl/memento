@@ -63,6 +63,7 @@ function useLife(mood: KostekMood, reduced: boolean) {
   const wave = useCallback((ms: number) => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     const start = Date.now();
+    let last = -Infinity;
     const step = () => {
       if (!alive.current) return;
       const t = Date.now() - start;
@@ -72,8 +73,12 @@ function useLife(mood: KostekMood, reduced: boolean) {
         return;
       }
       // łagodne wejście i wyjście
-      const env = Math.min(1, t / 200, (ms - t) / 200);
-      setWiggle(Math.sin((t / 1000) * Math.PI * 2 * 2.2) * env);
+      // ok. 30 klatek na sekundę – płynnie, a lżej dla telefonu
+      if (t - last >= 33) {
+        last = t;
+        const env = Math.min(1, t / 200, (ms - t) / 200);
+        setWiggle(Math.sin((t / 1000) * Math.PI * 2 * 2.2) * env);
+      }
       frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
