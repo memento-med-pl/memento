@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { KostekSays } from '@/components/kostek/KostekSays';
+import { ScoreRow } from '@/components/ScoreRow';
 import { AppText } from '@/components/ui/AppText';
+import { confirmAsync } from '@/components/ui/confirm';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
@@ -27,18 +29,17 @@ import {
   deleteSubject,
   getSubjectWithData,
   setAbsenceMadeUp,
-  setAssessmentScore,
   updateSubject,
   type SubjectWithData,
 } from '@/db/subjects';
+import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { formatNumber, parseScore, summarizeSubject, type SubjectSummary } from '@/lib/calc';
+import { formatNumber, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { subjectLine } from '@/lib/messages';
 import type { Assessment } from '@/lib/types';
 import { useColors } from '@/theme/colors';
-import { FONT } from '@/theme/fonts';
 import { enterUp } from '@/theme/motion';
 
 type Tab = 'absences' | 'points' | 'settings';
@@ -151,11 +152,8 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
     snack.show(`Dodano nieobecność: ${formatDateWithWeekday(date)}`, 'Cofnij', () => deleteAbsence(db, newId));
   }
 
-  function remove(id: number, iso: string) {
-    Alert.alert('Usunąć nieobecność?', formatDateWithWeekday(iso), [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń', style: 'destructive', onPress: () => deleteAbsence(db, id) },
-    ]);
+  async function remove(id: number, iso: string) {
+    if (await confirmAsync('Usunąć nieobecność?', formatDateWithWeekday(iso))) deleteAbsence(db, id);
   }
 
   return (
@@ -220,6 +218,13 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
 function PointsTab({ subject }: { subject: SubjectWithData }) {
   const db = useSQLiteContext();
   const [adding, setAdding] = useState(false);
+  const { data: events } = useLiveQuery(listEvents);
+  // pozycja punktowa → najbliższy połączony wpis w kalendarzu
+  const eventByAssessment = useMemo(() => {
+    const map = new Map<number, { id: number; date: string }>();
+    for (const e of events ?? []) if (e.assessmentId !== null && !map.has(e.assessmentId)) map.set(e.assessmentId, e);
+    return map;
+  }, [events]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Assessment[]>();
@@ -230,11 +235,8 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
     return [...map.entries()];
   }, [subject.assessments]);
 
-  function remove(a: Assessment) {
-    Alert.alert(`Usunąć „${a.name}”?`, 'Ta pozycja zniknie z punktacji.', [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń', style: 'destructive', onPress: () => deleteAssessment(db, a.id) },
-    ]);
+  async function remove(a: Assessment) {
+    if (await confirmAsync(`Usunąć „${a.name}”?`, 'Ta pozycja zniknie z punktacji.')) deleteAssessment(db, a.id);
   }
 
   return (
@@ -256,7 +258,21 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
               </AppText>
             </View>
             {items.map((a) => (
-              <ScoreRow key={a.id} assessment={a} onDelete={() => remove(a)} />
+              <ScoreRow
+                key={a.id}
+                assessment={a}
+                onDelete={() => remove(a)}
+                eventDate={eventByAssessment.get(a.id)?.date ?? null}
+                onPressDate={() => {
+                  const ev = eventByAssessment.get(a.id);
+                  if (ev) router.push({ pathname: '/event/[id]', params: { id: String(ev.id) } });
+                  else
+                    router.push({
+                      pathname: '/event/new',
+                      params: { subjectId: String(subject.id), assessmentId: String(a.id) },
+                    });
+                }}
+              />
             ))}
           </Card>
         );
@@ -278,71 +294,6 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
   );
 }
 
-function ScoreRow({ assessment: a, onDelete }: { assessment: Assessment; onDelete: () => void }) {
-  const db = useSQLiteContext();
-  const c = useColors();
-  const [text, setText] = useState(a.score === null ? '' : formatNumber(a.score));
-  const [error, setError] = useState<string | null>(null);
-
-  // Gdy wynik zmieni się z zewnątrz (np. cofnięcie), odśwież pole.
-  useEffect(() => {
-    setText(a.score === null ? '' : formatNumber(a.score));
-  }, [a.score]);
-
-  function commit() {
-    const parsed = parseScore(text);
-    if (parsed === 'invalid') {
-      setError('Wpisz liczbę, np. 4,5');
-      return;
-    }
-    if (parsed !== null && parsed > a.maxPoints) {
-      setError(`Maksymalnie ${formatNumber(a.maxPoints)} pkt`);
-      return;
-    }
-    setError(null);
-    if (parsed !== a.score) setAssessmentScore(db, a.id, parsed);
-  }
-
-  return (
-    <View className="gap-0.5">
-      <View className="min-h-[52px] flex-row items-center gap-2 pl-1">
-        <AppText variant="label" className="flex-1" numberOfLines={1}>
-          {a.name}
-        </AppText>
-        <TextInput
-          value={text}
-          onChangeText={(t) => {
-            setText(t);
-            if (error) setError(null);
-          }}
-          onEndEditing={commit}
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          placeholder="–"
-          placeholderTextColor={c.muted}
-          accessibilityLabel={`${a.name}, wynik na ${formatNumber(a.maxPoints)} punktów`}
-          className={`h-11 w-[68px] rounded-xl border text-center text-[17px] text-ink dark:text-ink-dark ${
-            error
-              ? 'border-danger'
-              : a.score === null
-                ? 'border-line bg-canvas dark:border-line-dark dark:bg-canvas-dark'
-                : 'border-accent/40 bg-accent-soft dark:bg-accent-soft-dark'
-          }`}
-          style={{ fontFamily: FONT.bold }}
-        />
-        <AppText variant="caption" tone="muted" className="w-[54px]">
-          / {formatNumber(a.maxPoints)} pkt
-        </AppText>
-        <IconButton icon="close-circle-outline" tone="muted" label={`Usuń ${a.name}`} onPress={onDelete} />
-      </View>
-      {error && (
-        <AppText variant="caption" className="pl-1" style={{ color: c.level.danger.fg }}>
-          {error}
-        </AppText>
-      )}
-    </View>
-  );
-}
 
 function AddAssessmentForm({
   categories,
@@ -395,22 +346,14 @@ function AddAssessmentForm({
 function SettingsTab({ subject }: { subject: SubjectWithData }) {
   const db = useSQLiteContext();
 
-  function confirmDelete() {
-    Alert.alert(
+  async function confirmDelete() {
+    const ok = await confirmAsync(
       `Usunąć przedmiot ${subject.name}?`,
       'Znikną też wszystkie jego nieobecności i punkty. Tego nie da się cofnąć.',
-      [
-        { text: 'Anuluj', style: 'cancel' },
-        {
-          text: 'Usuń',
-          style: 'destructive',
-          onPress: async () => {
-            await deleteSubject(db, subject.id);
-            router.back();
-          },
-        },
-      ],
     );
+    if (!ok) return;
+    await deleteSubject(db, subject.id);
+    router.back();
   }
 
   return (

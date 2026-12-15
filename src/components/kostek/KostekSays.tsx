@@ -7,24 +7,27 @@ import { AppText } from '@/components/ui/AppText';
 import type { KostekMood } from '@/lib/messages';
 import { fadeIn } from '@/theme/motion';
 
-import { Kostek } from './Kostek';
+import { Kostek, type KostekFraming } from './Kostek';
 
 export function KostekSays({
   mood,
   text,
   size = 88,
   layout = 'row',
+  framing,
 }: {
   mood: KostekMood;
   text: string;
   size?: number;
   /** column = Kostek nad dymkiem (np. ekran powitania) */
   layout?: 'row' | 'column';
+  /** Domyślnie: popiersie w wierszu, cała postać w kolumnie. */
+  framing?: KostekFraming;
 }) {
   const column = layout === 'column';
   return (
     <View className={column ? 'items-center gap-3' : 'flex-row items-end gap-2'}>
-      <Kostek mood={mood} size={size} />
+      <Kostek mood={mood} size={size} framing={framing ?? (column ? 'full' : 'bust')} />
       <View className={column ? 'w-full' : 'flex-1 pb-5'}>
         {/* ogonek dymka */}
         <View

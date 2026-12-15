@@ -48,7 +48,7 @@ export function Snackbar({ snack }: { snack: ReturnType<typeof useSnackbar> }) {
         exiting={fadeOut}
         className="flex-row items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 dark:bg-surface-dark"
       >
-        <AppText variant="label" className="flex-1 text-white">
+        <AppText variant="label" className="flex-1" style={{ color: '#FFFFFF' }}>
           {s.text}
         </AppText>
         {s.actionLabel && (
@@ -60,7 +60,7 @@ export function Snackbar({ snack }: { snack: ReturnType<typeof useSnackbar> }) {
             }}
             className="min-h-[44px] justify-center rounded-xl px-4 active:bg-white/10"
           >
-            <AppText variant="label" weight="extrabold" className="text-[#B8AEFF]">
+            <AppText variant="label" weight="extrabold" style={{ color: '#C9C1FF' }}>
               {s.actionLabel}
             </AppText>
           </Pressable>

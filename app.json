@@ -19,13 +19,21 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "memento",
+      "shortName": "memento",
+      "lang": "pl",
+      "themeColor": "#6D5DFC",
+      "backgroundColor": "#F7F6FB"
     },
     "plugins": [
       "expo-router",
       "expo-sqlite",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "memento",
     "experiments": {

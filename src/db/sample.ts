@@ -67,7 +67,8 @@ const SAMPLE: SampleSubject[] = [
 
 export async function loadSampleData(db: SQLiteDatabase): Promise<void> {
   const today = todayISO();
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     for (const [index, s] of SAMPLE.entries()) {
       const res = await txn.runAsync(
         'INSERT INTO subjects (name, absence_limit, pass_percent, created_at) VALUES (?, ?, ?, ?)',

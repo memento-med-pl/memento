@@ -1,15 +1,17 @@
 import '../../global.css';
+import '@/theme/interop';
 
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DATABASE_NAME, migrate } from '@/db/schema';
+import '@/services/reminders'; // ustawia obsługę powiadomień
 import { getColors } from '@/theme/colors';
 import { FONT_ASSETS } from '@/theme/fonts';
 
@@ -20,6 +22,16 @@ export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   const reduceMotion = useReducedMotion();
   const c = getColors(dark);
+
+  // Przeglądarka: poproś o trwałe przechowywanie danych (mniejsze ryzyko, że Safari je usunie).
+  useEffect(() => {
+    if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
+  }, []);
+
+  // Przeglądarka: tryb ciemny wg ustawień systemu (Tailwind darkMode: 'class').
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
@@ -45,9 +57,17 @@ export default function RootLayout() {
           >
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="welcome" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
-            <Stack.Screen name="home" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
+            <Stack.Screen name="(tabs)" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             <Stack.Screen
               name="subject/new"
+              options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+            />
+            <Stack.Screen
+              name="event/new"
+              options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+            />
+            <Stack.Screen
+              name="event/[id]/edit"
               options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
             />
             <Stack.Screen

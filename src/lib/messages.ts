@@ -132,3 +132,24 @@ export const LEVEL_LABEL: Record<Level, string> = {
   warning: 'uwaga',
   danger: 'zagrożony',
 };
+
+/**
+ * Ekran główny z przypomnieniem o najbliższym sprawdzianie
+ * (np. „Pojutrze kolokwium z anatomii!”). Przypomnienie na 0–2 dni idzie na początek,
+ * dalsze – na koniec.
+ */
+export function homeLineWithReminder(
+  subjects: { name: string; summary: SubjectSummary }[],
+  name: string | null | undefined,
+  reminder: { text: string; days: number } | null,
+): KostekLine {
+  const base = homeLine(subjects, name);
+  if (!reminder) return base;
+  const hello = greet(name);
+  const rest = base.text.startsWith(hello) ? base.text.slice(hello.length).trim() : base.text;
+  const calm = subjects.length > 0 && rest === 'Wszystko pod kontrolą. Tak trzymaj!';
+  if (reminder.days <= 2) {
+    return { mood: base.mood, text: calm || subjects.length === 0 ? `${hello} ${reminder.text}` : `${hello} ${reminder.text} ${rest}` };
+  }
+  return { mood: base.mood, text: `${hello} ${rest} ${reminder.text}`.replace(/\s+/g, ' ') };
+}

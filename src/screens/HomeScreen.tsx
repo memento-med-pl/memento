@@ -5,24 +5,28 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { CountdownStrip } from '@/components/calendar/CountdownStrip';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { SubjectCard } from '@/components/SubjectCard';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
+import { listEvents } from '@/db/calendar';
 import { addAbsence, deleteAbsence, listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { summarizeSubject } from '@/lib/calc';
 import { todayISO } from '@/lib/dates';
-import { homeLine } from '@/lib/messages';
+import { countdown, countdownEvents, nextTest, reminderSentence } from '@/lib/events';
+import { homeLineWithReminder } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
 
 export function HomeScreen() {
   const db = useSQLiteContext();
   const settings = useAppSettings();
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
+  const { data: events } = useLiveQuery(listEvents);
   const snack = useSnackbar();
 
   const items = useMemo(
@@ -34,7 +38,15 @@ export function HomeScreen() {
       })),
     [subjects],
   );
-  const line = homeLine(items, settings?.userName);
+  const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
+  const today = todayISO();
+  const test = nextTest(events ?? [], today);
+  const line = homeLineWithReminder(
+    items,
+    settings?.userName,
+    test ? { text: reminderSentence(test, subjectName(test.subjectId), today), days: countdown(test.date, today).days } : null,
+  );
+  const countdowns = countdownEvents(events ?? [], today);
 
   async function quickAbsence(subjectId: number, subjectName: string) {
     const id = await addAbsence(db, subjectId, todayISO());
@@ -57,6 +69,13 @@ export function HomeScreen() {
         }
       >
         <KostekSays mood={line.mood} text={line.text} size={96} />
+
+        <CountdownStrip
+          events={countdowns}
+          subjectName={subjectName}
+          onPress={(e) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } })}
+        />
+        {items.length > 0 && <AppText variant="heading">Przedmioty</AppText>}
 
         {items.map((it, i) => (
           <Animated.View key={it.subject.id} entering={enterUp(i)}>

@@ -52,3 +52,24 @@ describe('Kostek – teksty', () => {
     expect(line.text.startsWith('Limit nieobecności przekroczony: 2 z 1.')).toBe(true);
   });
 });
+
+import { homeLineWithReminder } from '../messages';
+
+describe('Kostek przypomina o sprawdzianie na ekranie głównym', () => {
+  it('bliski sprawdzian idzie na początek', () => {
+    const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
+    const line = homeLineWithReminder([{ name: 'Anatomia', summary: ok }], 'Ola', {
+      text: 'Pojutrze kolokwium z anatomii!',
+      days: 2,
+    });
+    expect(line.text).toBe('Hej, Ola! Pojutrze kolokwium z anatomii!');
+  });
+  it('dalszy sprawdzian na końcu', () => {
+    const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
+    const line = homeLineWithReminder([{ name: 'Anatomia', summary: ok }], 'Ola', {
+      text: 'Za 6 dni egzamin z biochemii.',
+      days: 6,
+    });
+    expect(line.text).toBe('Hej, Ola! Wszystko pod kontrolą. Tak trzymaj! Za 6 dni egzamin z biochemii.');
+  });
+});

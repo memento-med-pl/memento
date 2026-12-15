@@ -37,6 +37,24 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS assessments_subject ON assessments(subject_id);
   `,
+  // 2 – etap 2: kalendarz
+  `
+  CREATE TABLE IF NOT EXISTS events (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    title           TEXT    NOT NULL,
+    type            TEXT    NOT NULL,
+    date            TEXT    NOT NULL,
+    time            TEXT,
+    subject_id      INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+    assessment_id   INTEGER REFERENCES assessments(id) ON DELETE SET NULL,
+    note            TEXT    NOT NULL DEFAULT '',
+    remind          INTEGER NOT NULL DEFAULT 0,
+    countdown       INTEGER NOT NULL DEFAULT 0,
+    notification_id TEXT,
+    created_at      TEXT    NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS events_date ON events(date);
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

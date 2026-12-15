@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Platform } from 'react-native';
 
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
+import { confirmAsync } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
@@ -14,6 +15,7 @@ import { loadSampleData } from '@/db/sample';
 import { setSetting } from '@/db/settings';
 import { clearAllData } from '@/db/subjects';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { cancelAllReminders } from '@/services/reminders';
 
 export function SettingsScreen() {
   const db = useSQLiteContext();
@@ -30,19 +32,17 @@ export function SettingsScreen() {
     setSaved(true);
   }
 
-  function confirmClear() {
-    Alert.alert('Usunąć wszystkie dane?', 'Znikną przedmioty, nieobecności, punkty i Twoje imię. Tego nie da się cofnąć.', [
-      { text: 'Anuluj', style: 'cancel' },
-      {
-        text: 'Usuń wszystko',
-        style: 'destructive',
-        onPress: async () => {
-          await clearAllData(db);
-          router.dismissAll();
-          router.replace('/welcome');
-        },
-      },
-    ]);
+  async function confirmClear() {
+    const ok = await confirmAsync(
+      'Usunąć wszystkie dane?',
+      'Znikną przedmioty, nieobecności, punkty, kalendarz i Twoje imię. Tego nie da się cofnąć.',
+      'Usuń wszystko',
+    );
+    if (!ok) return;
+    await cancelAllReminders();
+    await clearAllData(db);
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/welcome');
   }
 
   return (
@@ -68,7 +68,9 @@ export function SettingsScreen() {
       <Card className="gap-3">
         <AppText variant="heading">Dane</AppText>
         <AppText variant="caption" tone="muted">
-          Wszystko jest zapisane tylko na tym telefonie i działa bez internetu.
+          {Platform.OS === 'web'
+            ? 'Wszystko jest zapisane tylko w tej przeglądarce na tym urządzeniu i działa bez internetu. Na iPhonie dodaj memento do ekranu początkowego (Udostępnij → Do ekranu początkowego) – wtedy Safari nie usunie danych.'
+            : 'Wszystko jest zapisane tylko na tym telefonie i działa bez internetu.'}
         </AppText>
         <Button
           label="Dodaj przykładowe przedmioty"

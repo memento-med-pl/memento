@@ -15,14 +15,16 @@ import Animated, {
 
 import type { KostekMood } from '@/lib/messages';
 
-import { KostekSvg } from './KostekSvg';
+import { KostekSvg, type KostekFraming } from './KostekSvg';
 
-export type { KostekMood };
+export type { KostekFraming, KostekMood };
 
 export type KostekProps = {
   mood: KostekMood;
   /** Szerokość w punktach. */
   size?: number;
+  /** full = cała postać, bust = głowa i tułów. */
+  framing?: KostekFraming;
 };
 
 const MOOD_LABEL: Record<KostekMood, string> = {
@@ -32,7 +34,7 @@ const MOOD_LABEL: Record<KostekMood, string> = {
   celebrating: 'świętujący',
 };
 
-export function Kostek({ mood, size = 96 }: KostekProps) {
+export function Kostek({ mood, size = 96, framing = 'full' }: KostekProps) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
 
@@ -47,7 +49,7 @@ export function Kostek({ mood, size = 96 }: KostekProps) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={`Kostek, ${MOOD_LABEL[mood]}`}>
       <Animated.View style={style}>
-        <KostekSvg mood={mood} size={size} />
+        <KostekSvg mood={mood} size={size} framing={framing} />
       </Animated.View>
     </View>
   );

@@ -90,7 +90,8 @@ export type NewSubject = {
 
 export async function createSubject(db: SQLiteDatabase, input: NewSubject): Promise<number> {
   let id = 0;
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     const res = await txn.runAsync(
       'INSERT INTO subjects (name, absence_limit, pass_percent, created_at) VALUES (?, ?, ?, ?)',
       input.name.trim(),
@@ -198,6 +199,6 @@ export async function deleteAssessment(db: SQLiteDatabase, id: number): Promise<
 // ---------- Wszystko ----------
 
 export async function clearAllData(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync('DELETE FROM absences; DELETE FROM assessments; DELETE FROM subjects; DELETE FROM settings;');
+  await db.execAsync('DELETE FROM events; DELETE FROM absences; DELETE FROM assessments; DELETE FROM subjects; DELETE FROM settings;');
   notifyChange();
 }
