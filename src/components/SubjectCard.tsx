@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { formatNumber, gradeFraction, type SubjectSummary } from '@/lib/calc';
@@ -52,11 +53,19 @@ export function SubjectCard({
   summary,
   onPress,
   onAddAbsence,
+  onAddScore,
+  scoreOpen = false,
+  children,
 }: {
   name: string;
   summary: SubjectSummary;
   onPress: () => void;
   onAddAbsence: () => void;
+  /** „+ ocena” / „+ punkty” – otwiera szybkie wpisywanie (children). */
+  onAddScore?: () => void;
+  scoreOpen?: boolean;
+  /** Panel szybkiego wpisywania, pokazywany pod przyciskami. */
+  children?: ReactNode;
 }) {
   const c = useColors();
   const { points: p, grades: g, absences: a, level } = summary;
@@ -67,16 +76,16 @@ export function SubjectCard({
   const ptsColor = c.level[ptsLevel].fg;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${name}, status: ${level === 'ok' ? 'spokojnie' : level === 'warning' ? 'uwaga' : 'zagrożony'}`}
-      accessibilityHint="Otwiera szczegóły przedmiotu"
-      className="overflow-hidden rounded-card border border-line bg-surface active:opacity-90 dark:border-line-dark dark:bg-surface-dark"
-    >
+    <View className="overflow-hidden rounded-card border border-line bg-surface dark:border-line-dark dark:bg-surface-dark">
       {/* pasek koloru statusu */}
       <View style={{ height: 5, backgroundColor: c.level[level].fg }} />
-      <View className="gap-4 p-4">
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, status: ${level === 'ok' ? 'spokojnie' : level === 'warning' ? 'uwaga' : 'zagrożony'}`}
+        accessibilityHint="Otwiera szczegóły przedmiotu"
+        className="gap-4 px-4 pb-3 pt-4 active:opacity-80"
+      >
         <View className="flex-row items-center justify-between gap-2">
           <AppText variant="title" numberOfLines={1} className="flex-1">
             {name}
@@ -144,7 +153,9 @@ export function SubjectCard({
           </View>
         )}
 
-        <View className="flex-row">
+      </Pressable>
+      <View className="gap-3 px-4 pb-4">
+        <View className="flex-row flex-wrap gap-2">
           <Button
             label="nieobecność"
             icon="add"
@@ -154,8 +165,20 @@ export function SubjectCard({
             accessibilityLabel="Dodaj nieobecność"
             accessibilityHint={`Dodaje dzisiejszą nieobecność z przedmiotu ${name}`}
           />
+          {onAddScore && (
+            <Button
+              label={summary.mode === 'grades' ? 'ocena' : 'punkty'}
+              icon={scoreOpen ? 'chevron-up' : 'add'}
+              variant="secondary"
+              size="compact"
+              onPress={onAddScore}
+              accessibilityLabel={summary.mode === 'grades' ? 'Dodaj ocenę' : 'Dodaj punkty'}
+              accessibilityHint={`Szybkie wpisanie wyniku z przedmiotu ${name}`}
+            />
+          )}
         </View>
+        {children}
       </View>
-    </Pressable>
+    </View>
   );
 }

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -8,6 +8,7 @@ import { BackupReminder } from '@/components/BackupReminder';
 import { CountdownStrip } from '@/components/calendar/CountdownStrip';
 import { InstallBanner } from '@/components/InstallBanner';
 import { KostekSays } from '@/components/kostek/KostekSays';
+import { QuickScore } from '@/components/QuickScore';
 import { SubjectCard } from '@/components/SubjectCard';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -28,6 +29,7 @@ export function HomeScreen() {
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const { data: events } = useLiveQuery(listEvents);
   const snack = useSnackbar();
+  const [scoreFor, setScoreFor] = useState<number | null>(null);
 
   const items = useMemo(
     () =>
@@ -88,7 +90,20 @@ export function HomeScreen() {
               summary={it.summary}
               onPress={() => router.push({ pathname: '/subject/[id]', params: { id: String(it.subject.id) } })}
               onAddAbsence={() => quickAbsence(it.subject.id, it.name)}
-            />
+              onAddScore={() => setScoreFor(scoreFor === it.subject.id ? null : it.subject.id)}
+              scoreOpen={scoreFor === it.subject.id}
+            >
+              {scoreFor === it.subject.id && (
+                <QuickScore
+                  subject={it.subject}
+                  onCancel={() => setScoreFor(null)}
+                  onDone={({ message, undo }) => {
+                    setScoreFor(null);
+                    snack.show(message, 'Cofnij', undo);
+                  }}
+                />
+              )}
+            </SubjectCard>
           </Animated.View>
         ))}
 

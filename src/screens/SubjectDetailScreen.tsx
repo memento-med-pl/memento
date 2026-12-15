@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { KostekSays } from '@/components/kostek/KostekSays';
+import { QuickScore } from '@/components/QuickScore';
 import { ScoreRow } from '@/components/ScoreRow';
 import { AppText } from '@/components/ui/AppText';
 import { confirmAsync } from '@/components/ui/confirm';
@@ -82,7 +83,7 @@ export function SubjectDetailScreen({ id }: { id: number }) {
         />
         <Animated.View key={tab} entering={enterUp(0)} className="gap-3">
           {tab === 'absences' && <AbsencesTab subject={subject} snack={snack} />}
-          {tab === 'points' && <PointsTab subject={subject} />}
+          {tab === 'points' && <PointsTab subject={subject} snack={snack} />}
           {tab === 'settings' && <SettingsTab subject={subject} />}
         </Animated.View>
         <View style={{ height: snack.state ? 64 : 0 }} />
@@ -242,9 +243,10 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
 
 // ---------- Punkty ----------
 
-function PointsTab({ subject }: { subject: SubjectWithData }) {
+function PointsTab({ subject, snack }: { subject: SubjectWithData; snack: ReturnType<typeof useSnackbar> }) {
   const grades = subject.gradingMode === 'grades';
   const [adding, setAdding] = useState(false);
+  const [quick, setQuick] = useState(false);
   const { data: events } = useLiveQuery(listEvents);
   // pozycja punktowa → najbliższy połączony wpis w kalendarzu
   const eventByAssessment = useMemo(() => {
@@ -269,6 +271,23 @@ function PointsTab({ subject }: { subject: SubjectWithData }) {
 
   return (
     <>
+      {quick ? (
+        <QuickScore
+          subject={subject}
+          onCancel={() => setQuick(false)}
+          onDone={({ message, undo }) => {
+            setQuick(false);
+            snack.show(message, 'Cofnij', undo);
+          }}
+        />
+      ) : (
+        <Button
+          label={grades ? 'Dodaj ocenę' : 'Dodaj punkty'}
+          icon="add"
+          variant="secondary"
+          onPress={() => setQuick(true)}
+        />
+      )}
       {subject.assessments.length > 0 && (
         <AppText variant="caption" tone="muted">
           {grades
