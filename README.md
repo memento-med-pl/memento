@@ -9,8 +9,8 @@ memento działa w przeglądarce, także w Safari na iPhonie. Można ją dodać d
 (**Udostępnij → Do ekranu początkowego**) i wtedy wygląda jak zwykła aplikacja. Działa też bez internetu.
 Dane zapisują się tylko w tej przeglądarce na danym urządzeniu.
 
-Publikacja: **Netlify** (konfiguracja w `netlify.toml`). Po podłączeniu repozytorium Netlify buduje
-i publikuje stronę automatycznie po każdym wypchnięciu na `main`.
+Publikacja: GitHub Actions (`.github/workflows/deploy-web.yml`) buduje stronę i wrzuca ją na GitHub Pages
+po każdym wypchnięciu na `main`: https://weronikastelma-glitch.github.io/memento/
 
 Lokalnie (na komputerze z Node.js 20+):
 
@@ -20,7 +20,7 @@ npm run web          # podgląd z automatycznym odświeżaniem
 npm run build:web    # gotowa strona w dist/ (EXPO_BASE_URL=/memento dla GitHub Pages)
 ```
 
-Na innych hostingach: komenda budowania `npm run build:web`, folder `dist`, nagłówki jak w `netlify.toml`.
+Na innych hostingach: komenda budowania `npm run build:web`, folder `dist`.
 
 ## Na telefonie przez Expo Go (opcjonalnie)
 
