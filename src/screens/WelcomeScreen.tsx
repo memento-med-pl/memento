@@ -51,7 +51,7 @@ export function WelcomeScreen() {
       }
     >
       <Animated.View entering={enterUp(0)} className="items-center pt-6">
-        <AppText variant="display" tone="accent">
+        <AppText variant="display">
           memento
         </AppText>
       </Animated.View>

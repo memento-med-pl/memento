@@ -1,5 +1,6 @@
 // Kreator przedmiotu: jedno pytanie na ekran, Kostek prowadzi, pasek postępu na górze.
 
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -128,17 +129,20 @@ export function SubjectWizardScreen() {
   return (
     <Screen
       header={
-        <View className="gap-2 px-2 pb-1">
-          <View className="flex-row items-center">
-            <IconButton icon="chevron-back" label="Wstecz" onPress={goBack} />
+        <View className="gap-3 px-[18px] pb-1 pt-2">
+          <View className="flex-row items-center gap-3">
+            <CircleButton icon="chevron-back" label="Wstecz" onPress={goBack} />
             <AppText variant="caption" tone="muted" className="flex-1 text-center">
               Krok {stepIndex + 1} z {STEPS.length}
             </AppText>
-            <IconButton icon="close" label="Zamknij kreator" onPress={() => router.back()} />
+            <CircleButton icon="close" label="Zamknij kreator" onPress={() => router.back()} />
           </View>
-          <View className="px-3">
-            <ProgressBar value={(stepIndex + 1) / STEPS.length} height={8} accessibilityLabel="Postęp kreatora" />
-          </View>
+          <ProgressBar
+            value={(stepIndex + 1) / STEPS.length}
+            height={8}
+            color={colors.accentStrong}
+            accessibilityLabel="Postęp kreatora"
+          />
         </View>
       }
       footer={
@@ -154,7 +158,7 @@ export function SubjectWizardScreen() {
         )
       }
     >
-      <AppText variant="heading">{text}</AppText>
+      <AppText variant="section">{text}</AppText>
 
       <Animated.View key={step} entering={enterUp(1)} className="gap-4">
         {step === 'name' && (
@@ -382,7 +386,7 @@ function SummaryRow({ label, value, onEdit }: { label: string; value: string; on
       onPress={onEdit}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}. Zmień`}
-      className="min-h-[56px] flex-row items-center gap-3 rounded-xl px-1 py-2 active:bg-line dark:active:bg-line-dark"
+      className="min-h-[56px] flex-row items-center gap-3 rounded-2xl px-1 py-2 active:bg-line dark:active:bg-line-dark"
     >
       <View className="flex-1 gap-0.5">
         <AppText variant="caption" tone="muted">
@@ -393,6 +397,22 @@ function SummaryRow({ label, value, onEdit }: { label: string; value: string; on
       <AppText variant="caption" tone="accent" weight="bold">
         Zmień
       </AppText>
+    </Pressable>
+  );
+}
+
+/** Okrągły biały przycisk z ikoną (jak „wstecz” w nagłówkach innych ekranów). */
+function CircleButton({ icon, label, onPress }: { icon: 'chevron-back' | 'close'; label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={4}
+      className="h-12 w-12 items-center justify-center rounded-full bg-surface active:opacity-80 dark:bg-surface-dark"
+    >
+      <Ionicons name={icon} size={22} color={c.ink} />
     </Pressable>
   );
 }

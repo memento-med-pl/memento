@@ -53,8 +53,8 @@ export function InstallScreen() {
       <Card className="gap-4">
         {steps.map((s, i) => (
           <View key={i} className="flex-row items-center gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-full bg-accent-soft dark:bg-accent-soft-dark">
-              <Ionicons name={s.icon} size={22} color={c.accent} />
+            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft dark:bg-accent-soft-dark">
+              <Ionicons name={s.icon} size={22} color={c.accentText} />
             </View>
             <AppText variant="label" className="flex-1">
               {i + 1}. {s.text}
@@ -62,9 +62,9 @@ export function InstallScreen() {
           </View>
         ))}
       </Card>
-      <Card className="flex-row gap-3" style={{ backgroundColor: c.level.warning.bg, borderColor: c.level.warning.bg }}>
+      <Card className="flex-row gap-3" style={{ backgroundColor: c.level.warning.bg }}>
         <Ionicons name="information-circle" size={24} color={c.level.warning.fg} />
-        <AppText variant="caption" className="flex-1">
+        <AppText variant="caption" className="flex-1" style={{ color: c.level.warning.fg }}>
           {ios
             ? 'Ważne: apka z ikonki i strona w Safari mają osobne dane. Dlatego wpisuj wszystko w apce z ikonki – tam też dane są bezpieczniejsze.'
             : 'Ważne: wpisuj wszystko w apce z ikonki – tam dane są bezpieczniejsze.'}
