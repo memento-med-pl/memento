@@ -62,6 +62,7 @@ export function MonthCalendar({
                 onPress={() => onSelect(iso)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel }}
+                aria-selected={isSel}
                 accessibilityLabel={`${formatDateLong(iso)}${isToday ? ', dziś' : ''}${
                   dayDots.length ? `, wpisy: ${dayDots.length}` : ''
                 }`}

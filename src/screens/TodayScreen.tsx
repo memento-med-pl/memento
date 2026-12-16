@@ -22,7 +22,7 @@ import { useToday } from '@/hooks/useToday';
 import { useVoice } from '@/hooks/useVoice';
 import { effectiveScore, formatNumber, retakePending, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { addDays, formatDateWithWeekday } from '@/lib/dates';
-import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
+import { EVENT_TYPES, compareEvents, countdown, isTest, nextTest, type CalendarEvent } from '@/lib/events';
 import { LEVEL_LABEL } from '@/lib/messages';
 import { todayLine, todoItems, type TodoItem } from '@/lib/today';
 import type { Assessment } from '@/lib/types';
@@ -40,9 +40,13 @@ export function TodayScreen() {
   const all = events ?? [];
   const todays = all.filter((e) => e.date === today).sort(compareEvents);
   const tomorrows = all.filter((e) => e.date === tomorrow).sort(compareEvents);
-  const nearestTest = nextTest(all, today);
-  // Sprawdzian na dziś/jutro i tak jest w sekcji „Dziś”/„Jutro” – wtedy bez osobnej karty (bez powtórki).
-  const test = nearestTest && nearestTest.date !== today && nearestTest.date !== tomorrow ? nearestTest : null;
+  // „Wkrótce”: pojutrze i dzień później – przypomnienie w aplikacji (na iPhonie w przeglądarce nie ma powiadomień).
+  const soonEnd = addDays(today, 3);
+  const soon = all.filter((e) => e.date > tomorrow && e.date <= soonEnd).sort(compareEvents);
+  // Najbliższy sprawdzian w tygodniu – ale nie ten, który już widać w „Dziś”/„Jutro”/„Wkrótce” (bez powtórki).
+  const test = nextTest(all.filter((e) => e.date > soonEnd), today);
+  // gdy bliższy sprawdzian jest już wyżej/niżej na liście, ta karta pokazuje „następny”, nie „najbliższy”
+  const testLabel = all.some((e) => isTest(e.type) && e.date >= today && e.date <= soonEnd) ? 'Następny sprawdzian' : 'Najbliższy sprawdzian';
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
 
   const summaries = useMemo(
@@ -93,13 +97,13 @@ export function TodayScreen() {
         <Pressable
           onPress={() => open(test)}
           accessibilityRole="button"
-          accessibilityLabel={`Najbliższy sprawdzian: ${test.title}, ${countdown(test.date).label}`}
+          accessibilityLabel={`${testLabel}: ${test.title}, ${countdown(test.date).label}`}
           className="flex-row items-center gap-4 rounded-card bg-surface p-[18px] active:opacity-80 dark:bg-surface-dark"
         >
           <DateTile date={test.date} size="large" />
           <View className="flex-1 gap-0.5">
             <AppText variant="caption" tone="muted">
-              Najbliższy sprawdzian · {countdown(test.date).label}
+              {testLabel} · {countdown(test.date).label}
             </AppText>
             <AppText variant="section" numberOfLines={2}>
               {test.title}
@@ -137,6 +141,14 @@ export function TodayScreen() {
           tomorrows.map((e) => <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} />)
         )}
       </Section>
+
+      {soon.length > 0 && (
+        <Section title="Wkrótce">
+          {soon.map((e) => (
+            <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} showDate />
+          ))}
+        </Section>
+      )}
 
       <Section title="Do zrobienia">
         {todo.length === 0 ? (

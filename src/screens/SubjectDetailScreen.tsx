@@ -46,10 +46,21 @@ import { enterUp } from '@/theme/motion';
 
 type Tab = 'absences' | 'points' | 'settings';
 
-export function SubjectDetailScreen({ id }: { id: number }) {
+export function SubjectDetailScreen({
+  id,
+  initialTab = 'points',
+  openAdd = false,
+}: {
+  id: number;
+  initialTab?: Tab;
+  /** Z menu „+”: od razu otwórz formularz nieobecności / wyniku. */
+  openAdd?: boolean;
+}) {
   const voice = useVoice();
   const { data: subject, loading } = useLiveQuery(() => getSubjectWithData(id), [id]);
-  const [tab, setTab] = useState<Tab>('points');
+  const [tab, setTab] = useState<Tab>(initialTab);
+  // formularz z menu „+” otwiera się tylko raz – po zmianie zakładki już nie
+  const [autoAdd, setAutoAdd] = useState(openAdd);
   const snack = useSnackbar();
 
   const summary = useMemo(
@@ -75,7 +86,10 @@ export function SubjectDetailScreen({ id }: { id: number }) {
         <Overview summary={summary} />
         <SegmentedControl
           value={tab}
-          onChange={setTab}
+          onChange={(t) => {
+            setAutoAdd(false);
+            setTab(t);
+          }}
           options={[
             { value: 'points', label: subject.gradingMode === 'grades' ? 'Oceny' : 'Punkty' },
             { value: 'absences', label: 'Nieobecności' },
@@ -83,8 +97,8 @@ export function SubjectDetailScreen({ id }: { id: number }) {
           ]}
         />
         <Animated.View key={tab} entering={enterUp(0)} className="gap-3">
-          {tab === 'absences' && <AbsencesTab subject={subject} snack={snack} />}
-          {tab === 'points' && <PointsTab subject={subject} snack={snack} />}
+          {tab === 'absences' && <AbsencesTab subject={subject} snack={snack} startAdding={autoAdd && initialTab === 'absences'} />}
+          {tab === 'points' && <PointsTab subject={subject} snack={snack} startAdding={autoAdd && initialTab === 'points'} />}
           {tab === 'settings' && <SettingsTab subject={subject} />}
         </Animated.View>
         <View style={{ height: snack.state ? 64 : 0 }} />
@@ -189,9 +203,17 @@ function Overview({ summary }: { summary: SubjectSummary }) {
 
 // ---------- Nieobecności ----------
 
-function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: ReturnType<typeof useSnackbar> }) {
+function AbsencesTab({
+  subject,
+  snack,
+  startAdding = false,
+}: {
+  subject: SubjectWithData;
+  snack: ReturnType<typeof useSnackbar>;
+  startAdding?: boolean;
+}) {
   const c = useColors();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   const [date, setDate] = useState(todayISO());
 
   async function confirmAdd() {
@@ -262,10 +284,18 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
 
 // ---------- Punkty ----------
 
-function PointsTab({ subject, snack }: { subject: SubjectWithData; snack: ReturnType<typeof useSnackbar> }) {
+function PointsTab({
+  subject,
+  snack,
+  startAdding = false,
+}: {
+  subject: SubjectWithData;
+  snack: ReturnType<typeof useSnackbar>;
+  startAdding?: boolean;
+}) {
   const grades = subject.gradingMode === 'grades';
   const [adding, setAdding] = useState(false);
-  const [quick, setQuick] = useState(false);
+  const [quick, setQuick] = useState(startAdding);
   const { data: events } = useLiveQuery(listEvents);
   // pozycja punktowa → najbliższy połączony wpis w kalendarzu
   const eventByAssessment = useMemo(() => {

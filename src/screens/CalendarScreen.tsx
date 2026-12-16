@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -15,7 +15,7 @@ import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useToday } from '@/hooks/useToday';
-import { addDays, formatDateWithWeekday } from '@/lib/dates';
+import { addDays, formatDateWithWeekday, parseISODate } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, groupUpcoming, type CalendarEvent } from '@/lib/events';
 import { KOSTEK_TEXT } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
@@ -32,6 +32,22 @@ export function CalendarScreen() {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+
+  // Po północy (albo rano po nocy w tle) zaznaczenie „dziś” przechodzi na nowy dzień,
+  // chyba że ktoś sam wybrał inny dzień albo miesiąc.
+  const prevToday = useRef(today);
+  useEffect(() => {
+    const prev = prevToday.current;
+    if (prev === today) return;
+    prevToday.current = today;
+    setSelected((s) => (s === prev ? today : s));
+    setMonth((m) => {
+      const p = parseISODate(prev);
+      if (m.year !== p.getFullYear() || m.month !== p.getMonth()) return m;
+      const t = parseISODate(today);
+      return { year: t.getFullYear(), month: t.getMonth() };
+    });
+  }, [today]);
 
   const all = events ?? [];
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;

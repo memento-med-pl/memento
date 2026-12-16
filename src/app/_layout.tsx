@@ -67,6 +67,10 @@ export default function RootLayout() {
               options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
             />
             <Stack.Screen
+              name="quick-add"
+              options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+            />
+            <Stack.Screen
               name="settings"
               options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
             />

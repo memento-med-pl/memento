@@ -67,14 +67,14 @@ export default function TabsLayout() {
         options={{
           title: 'Dodaj',
           tabBarLabel: () => null,
-          tabBarAccessibilityLabel: 'Dodaj termin',
+          tabBarAccessibilityLabel: 'Dodaj',
           // turkusowy kwadrat 54 px z zaokrągleniem 20
           tabBarButton: ({ onPress, accessibilityLabel }) => (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <Pressable
                 onPress={onPress}
                 accessibilityRole="button"
-                accessibilityLabel={accessibilityLabel ?? 'Dodaj termin'}
+                accessibilityLabel={accessibilityLabel ?? 'Dodaj'}
                 style={({ pressed }) => ({
                   width: 54,
                   height: 54,
@@ -93,7 +93,7 @@ export default function TabsLayout() {
         listeners={{
           tabPress: (e) => {
             e.preventDefault();
-            router.push('/event/new');
+            router.push('/quick-add');
           },
         }}
       />

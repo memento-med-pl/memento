@@ -31,6 +31,12 @@ describe('ekran Dziś', () => {
     ]);
   });
 
+  it('przekroczony limit nieobecności to jedna sprawa, nie dwie', () => {
+    const summary = summarizeSubject({ absenceLimit: 1, passPercent: 60 }, [{ madeUp: false }, { madeUp: true }, { madeUp: false }], []);
+    const todo = todoItems([{ id: 1, name: 'Anatomia', summary, assessments: [] }]);
+    expect(todo.map((t) => t.text)).toEqual(['Anatomia: przekroczony limit nieobecności (do odrobienia 2 nieobecności)']);
+  });
+
   const base = {
     hour: 8,
     voice: { name: 'Ola', seed: 1 },
