@@ -56,8 +56,8 @@ const manifest = {
   start_url: `${base}/`,
   scope: `${base}/`,
   display: 'standalone',
-  background_color: '#F7F6FB',
-  theme_color: '#6D5DFC',
+  background_color: '#F2F4F6',
+  theme_color: '#F2F4F6',
   icons: [
     { src: `${base}/icon-192.png`, sizes: '192x192', type: 'image/png' },
     { src: `${base}/icon-512.png`, sizes: '512x512', type: 'image/png' },

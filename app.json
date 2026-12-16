@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#17A398",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,8 +25,8 @@
       "name": "memento",
       "shortName": "memento",
       "lang": "pl",
-      "themeColor": "#6D5DFC",
-      "backgroundColor": "#F7F6FB"
+      "themeColor": "#F2F4F6",
+      "backgroundColor": "#F2F4F6"
     },
     "plugins": [
       "expo-router",
