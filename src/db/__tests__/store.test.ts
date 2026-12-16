@@ -101,7 +101,11 @@ describe('magazyn danych', () => {
   it('czyszczenie i podmiana danych', async () => {
     await loadSampleData();
     await clearAllData();
-    expect(getData()).toEqual(emptyData());
+    // startedAt to bieżąca chwila – porównujemy resztę
+    const { settings, ...rest } = getData();
+    const { settings: emptySettings, ...emptyRest } = emptyData();
+    expect(rest).toEqual(emptyRest);
+    expect({ ...settings, startedAt: '' }).toEqual({ ...emptySettings, startedAt: '' });
     await replaceData({ ...emptyData(), settings: { ...emptyData().settings, userName: 'Ola' } });
     expect(JSON.parse(mem.saved!).settings.userName).toBe('Ola');
   });
