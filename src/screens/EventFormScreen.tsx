@@ -159,7 +159,7 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
 
   return (
     <Screen
-      header={<ScreenHeader title={editing ? 'Edytuj wpis' : 'Nowy wpis'} backIcon="close" />}
+      header={<ScreenHeader large title={editing ? 'Edytuj wpis' : 'Nowy wpis'} backIcon="close" />}
       footer={<Button label="Zapisz" icon="checkmark" onPress={save} loading={saving} />}
     >
       <View className="gap-2">
@@ -271,6 +271,7 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
   );
 }
 
+// Rodzaj wpisu: wybrany – ciemny turkus z białym napisem, pozostałe – białe z obwódką i kropką koloru rodzaju.
 function TypeChip({ type, selected, onPress }: { type: EventType; selected: boolean; onPress: () => void }) {
   const t = EVENT_TYPES[type];
   return (
@@ -279,11 +280,14 @@ function TypeChip({ type, selected, onPress }: { type: EventType; selected: bool
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={t.label}
-      className="min-h-[44px] flex-row items-center gap-2 rounded-full border px-4"
-      style={{ borderColor: selected ? t.color : t.color + '55', backgroundColor: selected ? t.color : t.color + '14' }}
+      className={`min-h-[44px] flex-row items-center gap-2 rounded-full border-2 px-4 ${
+        selected
+          ? 'border-accent-strong bg-accent-strong'
+          : 'border-field bg-surface active:bg-accent-soft dark:border-field-dark dark:bg-surface-dark dark:active:bg-accent-soft-dark'
+      }`}
     >
       {!selected && <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color }} />}
-      <AppText variant="label" weight="bold" style={selected ? { color: '#fff' } : undefined}>
+      <AppText variant="label" weight="bold" tone={selected ? 'inverse' : 'default'}>
         {t.label}
       </AppText>
     </Pressable>

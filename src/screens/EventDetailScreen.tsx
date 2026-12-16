@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { CountdownBadge } from '@/components/calendar/EventRow';
+import { DateTile } from '@/components/calendar/EventRow';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { ScoreRow } from '@/components/ScoreRow';
 import { AppText } from '@/components/ui/AppText';
@@ -68,7 +68,7 @@ export function EventDetailScreen({ id }: { id: number }) {
             <Pressable
               onPress={() => router.push({ pathname: '/event/[id]/edit', params: { id: String(event.id) } })}
               accessibilityRole="button"
-              className="mr-2 min-h-[44px] justify-center rounded-xl px-3 active:bg-line dark:active:bg-line-dark"
+              className="min-h-[44px] justify-center rounded-full border-2 border-field bg-surface px-4 active:opacity-80 dark:border-field-dark dark:bg-surface-dark"
             >
               <AppText variant="label" tone="accent" weight="bold">
                 Edytuj
@@ -79,10 +79,11 @@ export function EventDetailScreen({ id }: { id: number }) {
       }
     >
       <Card className="flex-row items-center gap-4">
-        <CountdownBadge date={event.date} color={t.color} size="large" />
+        <DateTile date={event.date} size="large" />
         <View className="flex-1 gap-1">
-          <AppText variant="title">{event.title}</AppText>
-          <AppText variant="label" style={{ color: t.color }}>
+          <AppText variant="section">{event.title}</AppText>
+          {/* bliskie terminy – turkus, dalsze i minione – szary */}
+          <AppText variant="label" weight="bold" tone={cd.days >= 0 && cd.days <= 7 ? 'accent' : 'muted'}>
             {headline}
           </AppText>
         </View>
@@ -92,7 +93,7 @@ export function EventDetailScreen({ id }: { id: number }) {
 
       <Card className="gap-3">
         <InfoRow icon="calendar-outline" text={`${formatDateWithWeekday(event.date)}${event.time ? `, ${event.time}` : ''}`} />
-        <InfoRow icon={t.icon} text={t.label} color={t.color} />
+        <InfoRow icon={t.icon} text={t.label} />
         {subject && (
           <Pressable
             onPress={() => router.push({ pathname: '/subject/[id]', params: { id: String(subject.id) } })}
@@ -107,7 +108,7 @@ export function EventDetailScreen({ id }: { id: number }) {
       </Card>
 
       {assessment && (
-        <Card className="gap-1 px-3">
+        <Card className="gap-1 px-4">
           <AppText variant="heading" className="px-1">
             Wynik
           </AppText>

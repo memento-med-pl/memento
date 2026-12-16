@@ -14,14 +14,14 @@ export function TimeField({ value, onChange }: { value: string; onChange: (hhmm:
       onChange={(e) => e.target.value && onChange(e.target.value)}
       style={{
         alignSelf: 'flex-start',
-        minHeight: 44,
-        padding: '6px 14px',
-        borderRadius: 12,
-        border: 'none',
+        minHeight: 52,
+        padding: '6px 16px',
+        borderRadius: 16,
+        border: `2px solid ${c.field}`,
         fontSize: 18,
-        fontFamily: FONT.bold,
-        color: c.accent,
-        backgroundColor: c.accentSoft,
+        fontFamily: FONT.display,
+        color: c.ink,
+        backgroundColor: c.surface,
         colorScheme: c.dark ? 'dark' : 'light',
       }}
     />
