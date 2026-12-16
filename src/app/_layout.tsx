@@ -13,7 +13,6 @@ import { StoreProvider } from '@/db/StoreProvider';
 import '@/services/reminders'; // ustawia obsługę powiadomień
 import { getColors } from '@/theme/colors';
 import { FONT_ASSETS } from '@/theme/fonts';
-import { BadgeWatcher } from '@/components/BadgeWatcher';
 import { KostekReactionToast } from '@/components/kostek/KostekReactionToast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -71,13 +70,8 @@ export default function RootLayout() {
               name="settings"
               options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
             />
-            <Stack.Screen
-              name="badges"
-              options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
-            />
           </Stack>
           <KostekReactionToast />
-          <BadgeWatcher />
         </StoreProvider>
       </ThemeProvider>
     </SafeAreaProvider>

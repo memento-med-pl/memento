@@ -16,7 +16,6 @@ import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { BADGES } from '@/lib/badges';
 import { summarizeSubject } from '@/lib/calc';
 import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
@@ -51,7 +50,6 @@ export function TodayScreen() {
   );
 
   const line = todayLine({ hour: new Date().getHours(), name: settings?.userName, today: todays, tomorrow: tomorrows, todo });
-  const badgeCount = BADGES.filter((b) => settings?.badges?.[b.id]).length;
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
   return (
@@ -67,7 +65,6 @@ export function TodayScreen() {
             </AppText>
           </View>
           <View className="flex-row">
-            <IconButton icon="ribbon-outline" label="Odznaki" tone="muted" onPress={() => router.push('/badges')} />
             <IconButton icon="settings-outline" label="Ustawienia" tone="muted" onPress={() => router.push('/settings')} />
           </View>
         </View>
@@ -150,23 +147,6 @@ export function TodayScreen() {
         )}
       </Section>
 
-      <Pressable
-        onPress={() => router.push('/badges')}
-        accessibilityRole="button"
-        accessibilityLabel={`Odznaki: ${badgeCount} z ${BADGES.length}`}
-        className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-4 active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
-      >
-        <AppText style={{ fontSize: 30, lineHeight: 36 }}>🏅</AppText>
-        <View className="flex-1">
-          <AppText variant="label" weight="bold">
-            Odznaki: {badgeCount} z {BADGES.length}
-          </AppText>
-          <AppText variant="caption" tone="muted">
-            Zdobywaj je i ubieraj Kostka.
-          </AppText>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={c.muted} />
-      </Pressable>
     </Screen>
   );
 }

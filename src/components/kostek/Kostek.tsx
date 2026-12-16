@@ -21,7 +21,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useAppSettings } from '@/hooks/useAppSettings';
 import type { Accessory } from '@/lib/badges';
 import type { KostekMood } from '@/lib/messages';
 
@@ -35,7 +34,7 @@ export type KostekProps = {
   size?: number;
   /** full = cała postać, bust = głowa i tułów. */
   framing?: KostekFraming;
-  /** Dodatek; domyślnie ten wybrany w Odznakach. null = bez dodatku. */
+  /** Dodatek (muszka, okulary…); domyślnie bez dodatku. */
   accessory?: Accessory | null;
 };
 
@@ -136,8 +135,8 @@ function useLife(mood: KostekMood, reduced: boolean) {
 
 export function Kostek({ mood, size = 96, framing = 'full', accessory }: KostekProps) {
   const reduced = useReducedMotion();
-  const settings = useAppSettings();
-  const worn = accessory !== undefined ? accessory : ((settings?.kostekAccessory as Accessory | null | undefined) ?? null);
+  // Odznaki są na razie wyłączone – Kostek nosi dodatek tylko, gdy przekazano go wprost.
+  const worn = accessory ?? null;
   const { blink, wiggle, wave } = useLife(mood, reduced);
 
   const scale = useSharedValue(1);
