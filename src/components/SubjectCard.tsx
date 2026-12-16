@@ -89,7 +89,7 @@ export function SubjectCard({
         className="gap-4 px-[18px] pb-3 pt-[18px] active:opacity-80"
       >
         <View className="flex-row items-center justify-between gap-2">
-          <AppText variant="section" numberOfLines={1} className="flex-1">
+          <AppText variant="section" numberOfLines={2} className="flex-1">
             {name}
           </AppText>
           <StatusPill level={level} />

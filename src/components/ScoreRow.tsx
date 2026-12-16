@@ -101,7 +101,7 @@ export function ScoreRow({
             .filter(Boolean)
             .join(', ')}
         >
-          <AppText variant="label" numberOfLines={1}>
+          <AppText variant="label" numberOfLines={2}>
             {a.name}
           </AppText>
           {requiredLabel && (
@@ -159,7 +159,7 @@ export function ScoreRow({
             borderColor: error || failed ? c.level.danger.bar : focused ? c.accent : a.score === null ? c.field : c.accent + '66',
           } as object}
         />
-        <AppText variant="caption" tone="muted" className={grades ? 'w-[38px]' : 'w-[54px]'}>
+        <AppText variant="caption" tone="muted" className={grades ? 'w-[46px]' : 'w-[54px]'}>
           {grades ? 'ocena' : `/ ${formatNumber(a.maxPoints)} pkt`}
         </AppText>
         <IconButton

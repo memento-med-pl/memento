@@ -138,7 +138,9 @@ export function SettingsScreen() {
           icon="sparkles-outline"
           onPress={async () => {
             await loadSampleData();
-            router.back();
+            // otwarte bez historii (np. po odświeżeniu) – wtedy na ekran główny
+            if (router.canGoBack()) router.back();
+            else router.replace('/today');
           }}
         />
         <Button label="Usuń wszystkie dane" variant="danger" icon="trash-outline" onPress={confirmClear} />

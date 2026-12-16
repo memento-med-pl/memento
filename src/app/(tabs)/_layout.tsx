@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/components/ui/Screen';
@@ -14,6 +14,7 @@ import { FONT } from '@/theme/fonts';
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const narrow = useWindowDimensions().width < 380;
   return (
     <Tabs
       screenOptions={{
@@ -41,8 +42,9 @@ export default function TabsLayout() {
           shadowOffset: { width: 0, height: 8 },
           elevation: 10,
         },
-        tabBarItemStyle: { borderRadius: 20 },
-        tabBarLabelStyle: { fontFamily: FONT.semibold, fontSize: 11, lineHeight: 14 },
+        // bez bocznych odstępów – na wąskich telefonach (np. iPhone SE) napisy mieszczą się w całości
+        tabBarItemStyle: { borderRadius: 20, paddingHorizontal: 0 },
+        tabBarLabelStyle: { fontFamily: FONT.semibold, fontSize: narrow ? 10 : 11, lineHeight: 14, marginHorizontal: 0 },
         sceneStyle: { backgroundColor: c.canvas },
       }}
     >

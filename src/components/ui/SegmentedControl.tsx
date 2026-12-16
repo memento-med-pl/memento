@@ -41,6 +41,8 @@ export function SegmentedControl<T extends string>({
               weight={active ? 'bold' : 'semibold'}
               tone={active ? 'default' : 'muted'}
               numberOfLines={1}
+              // przy 3+ opcjach odrobinę mniejszy napis, żeby „Nieobecności” mieściło się na wąskim ekranie
+              className={options.length >= 3 ? 'text-[14px]' : ''}
               style={onDark ? { color: active ? '#0F1720' : '#D6E9E6' } : undefined}
             >
               {o.label}
