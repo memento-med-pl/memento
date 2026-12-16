@@ -33,7 +33,7 @@ export function CountdownStrip({
               onPress={() => onPress(e)}
               accessibilityRole="button"
               accessibilityLabel={`${e.title}, ${cd.label}`}
-              className="w-[156px] gap-1 rounded-[24px] bg-surface p-4 active:opacity-80 dark:bg-surface-dark"
+              className="w-[184px] gap-1 rounded-[24px] bg-surface p-4 active:opacity-80 dark:bg-surface-dark"
             >
               <View className="flex-row items-end gap-1">
                 <AppText variant="number" style={{ color: numColor }}>
@@ -48,7 +48,7 @@ export function CountdownStrip({
               <AppText variant="label" weight="bold" numberOfLines={2}>
                 {e.title}
               </AppText>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted" numberOfLines={2}>
                 {[relativeDay(e.date), sub].filter(Boolean).join(' · ')}
               </AppText>
             </Pressable>

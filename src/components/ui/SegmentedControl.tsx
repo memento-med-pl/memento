@@ -30,6 +30,7 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onChange(o.value)}
             className={`min-h-[44px] flex-1 items-center justify-center rounded-full px-1 ${
               active ? (onDark ? 'bg-white' : 'bg-surface dark:bg-surface-dark') : ''

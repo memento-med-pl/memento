@@ -119,6 +119,8 @@ function Overview({ summary }: { summary: SubjectSummary }) {
       : summary.scoreStatus === 'warning'
         ? 'warning'
         : 'ok';
+  // zielony tylko przy zaliczeniu; w trakcie i bez zagrożenia – szary
+  const captionColor = scoreLevel === 'ok' && summary.scoreStatus !== 'passed' ? c.muted : c.level[scoreLevel].fg;
   const required =
     summary.required.failed.length > 0 || summary.required.pending.length > 0 ? (
       <AppText
@@ -144,7 +146,7 @@ function Overview({ summary }: { summary: SubjectSummary }) {
             color={c.level[scoreLevel].bar}
             accessibilityLabel={`Średnia ${g.average !== null ? formatNumber(g.average) : 'brak'}, potrzeba ${formatNumber(g.target)}`}
           />
-          <AppText variant="caption" style={{ color: c.level[scoreLevel].fg }}>
+          <AppText variant="caption" style={{ color: captionColor }}>
             Potrzeba: {formatNumber(g.target)} · ocen wpisanych {g.gradedCount} z {g.count}
           </AppText>
           {required}
@@ -162,7 +164,7 @@ function Overview({ summary }: { summary: SubjectSummary }) {
             color={c.level[scoreLevel].bar}
             accessibilityLabel={`Punkty ${formatNumber(p.earned)} z ${formatNumber(p.total)}`}
           />
-          <AppText variant="caption" style={{ color: c.level[scoreLevel].fg }}>
+          <AppText variant="caption" style={{ color: captionColor }}>
             Próg: {formatNumber(p.threshold)} pkt · do zdobycia jeszcze {formatNumber(p.remaining)} pkt
           </AppText>
           {required}
@@ -234,6 +236,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: a.madeUp }}
+            aria-checked={a.madeUp}
             accessibilityLabel={`${formatDateWithWeekday(a.date)}, odrobione`}
             onPress={() => setAbsenceMadeUp(a.id, !a.madeUp)}
             className="min-h-[48px] flex-1 flex-row items-center gap-3 rounded-xl px-2 active:bg-line dark:active:bg-line-dark"

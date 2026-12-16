@@ -70,12 +70,13 @@ export function SubjectCard({
 }) {
   const c = useColors();
   const { points: p, grades: g, absences: a, level } = summary;
-  const absColor = c.level[a.level].fg;
+  // zielony napis tylko przy „zaliczone”; spokojny stan w trakcie – szary (np. „brakuje 31 pkt” nie na zielono)
+  const absColor = a.level === 'ok' ? c.muted : c.level[a.level].fg;
   const absBar = c.level[a.level].bar;
   const st = summary.scoreStatus;
   const ptsLevel =
     summary.required.failed.length > 0 || st === 'impossible' || st === 'danger' ? 'danger' : st === 'warning' ? 'warning' : 'ok';
-  const ptsColor = c.level[ptsLevel].fg;
+  const ptsColor = ptsLevel === 'ok' && st !== 'passed' ? c.muted : c.level[ptsLevel].fg;
   const ptsBar = c.level[ptsLevel].bar;
 
   return (

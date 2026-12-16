@@ -15,6 +15,7 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
+      aria-pressed={!!selected}
       onPress={onPress}
       className={`min-h-[44px] justify-center rounded-full border-2 px-4 ${
         selected

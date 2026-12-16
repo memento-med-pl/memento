@@ -158,7 +158,7 @@ export function SubjectWizardScreen() {
         )
       }
     >
-      <AppText variant="section">{text}</AppText>
+      <AppText variant="heading">{text}</AppText>
 
       <Animated.View key={step} entering={enterUp(1)} className="gap-4">
         {step === 'name' && (

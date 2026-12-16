@@ -44,8 +44,11 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const c = useColors();
-  const fg =
-    variant === 'primary' ? c.onAccent : variant === 'danger' ? c.level.danger.fg : variant === 'ghost' ? c.ink : c.accentText;
+  // nieaktywny główny przycisk: jasnoszary z wyszarzonym napisem (zamiast przygaszonego ciemnego bloku)
+  const dimPrimary = variant === 'primary' && !!disabled;
+  const fg = dimPrimary
+    ? c.muted
+    : variant === 'primary' ? c.onAccent : variant === 'danger' ? c.level.danger.fg : variant === 'ghost' ? c.ink : c.accentText;
   const height = size === 'large' ? 'min-h-[54px] px-6 rounded-[18px]' : 'min-h-[44px] px-4 rounded-2xl';
 
   return (
@@ -59,9 +62,9 @@ export function Button({
         if (variant === 'primary') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onPress();
       }}
-      className={`flex-row items-center justify-center ${height} ${BOX[variant]} ${
-        disabled ? 'opacity-40' : ''
-      } ${className}`}
+      className={`flex-row items-center justify-center ${height} ${
+        dimPrimary ? 'bg-field dark:bg-field-dark' : BOX[variant]
+      } ${disabled && !dimPrimary ? 'opacity-40' : ''} ${className}`}
     >
       {loading ? (
         <ActivityIndicator color={fg} />

@@ -39,7 +39,9 @@ export function TodayScreen() {
   const all = events ?? [];
   const todays = all.filter((e) => e.date === today).sort(compareEvents);
   const tomorrows = all.filter((e) => e.date === tomorrow).sort(compareEvents);
-  const test = nextTest(all, today);
+  const nearestTest = nextTest(all, today);
+  // Sprawdzian na dziś/jutro i tak jest w sekcji „Dziś”/„Jutro” – wtedy bez osobnej karty (bez powtórki).
+  const test = nearestTest && nearestTest.date !== today && nearestTest.date !== tomorrow ? nearestTest : null;
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
 
   const summaries = useMemo(
@@ -165,7 +167,7 @@ export function TodayScreen() {
                   style={{ backgroundColor: lv.bg, flexBasis: wide ? '100%' : '47%', flexGrow: 1 }}
                 >
                   <AppText variant="caption" weight="bold" style={{ color: lv.fg }}>
-                    {card.label} · {LEVEL_LABEL[t.level]}
+                    {card.label}
                   </AppText>
                   {card.value !== null && (
                     <View className="flex-row items-baseline">
@@ -185,6 +187,13 @@ export function TodayScreen() {
                   <AppText variant="caption" style={{ color: lv.fg }}>
                     {card.detail}
                   </AppText>
+                  {/* słowo statusu – nie tylko kolor */}
+                  <View className="mt-1 flex-row items-center gap-1.5">
+                    <View className="h-2 w-2 rounded-full" style={{ backgroundColor: lv.bar }} />
+                    <AppText variant="caption" weight="bold" style={{ color: lv.fg }}>
+                      {LEVEL_LABEL[t.level]}
+                    </AppText>
+                  </View>
                 </Pressable>
               );
             })}

@@ -279,6 +279,7 @@ function TypeChip({ type, selected, onPress }: { type: EventType; selected: bool
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      aria-pressed={selected}
       accessibilityLabel={t.label}
       className={`min-h-[44px] flex-row items-center gap-2 rounded-full border-2 px-4 ${
         selected
