@@ -82,18 +82,18 @@ describe('Kostek przypomina', () => {
     expect(zPreposition('fizjologii')).toBe('z');
   });
 
-  it('„Pojutrze kolokwium z anatomii!”', () => {
+  it('„Pojutrze kolokwium z anatomii.”', () => {
     expect(reminderSentence({ type: 'colloquium', title: 'K2', date: '2026-12-17' }, 'Anatomia', TODAY)).toBe(
-      'Pojutrze kolokwium z anatomii!',
+      'Pojutrze kolokwium z anatomii.',
     );
     expect(reminderSentence({ type: 'entry_test', title: 'W', date: '2026-12-15' }, 'Histologia', TODAY)).toBe(
-      'Dziś wejściówka z histologii – powodzenia!',
+      'Dziś wejściówka z histologii. Powodzenia.',
     );
     expect(reminderSentence({ type: 'exam', title: 'E', date: '2026-12-22' }, 'Biochemia', TODAY)).toBe(
       'Za 7 dni egzamin z biochemii.',
     );
     expect(reminderSentence({ type: 'exam', title: 'Egzamin z angielskiego', date: '2026-12-16' }, 'Język angielski', TODAY)).toBe(
-      'Jutro egzamin: Egzamin z angielskiego!',
+      'Jutro egzamin: Egzamin z angielskiego.',
     );
   });
 

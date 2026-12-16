@@ -1,6 +1,7 @@
 // Cały stan aplikacji w jednym obiekcie JSON – łatwy zapis, kopia zapasowa i przywracanie.
 
 import type { CalendarEvent } from '@/lib/events';
+import type { AddressForm } from '@/lib/messages';
 import type { Absence, Assessment, Subject } from '@/lib/types';
 
 export const SCHEMA_VERSION = 1;
@@ -18,9 +19,15 @@ export type AppSettings = {
   startedAt: string;
   /** Zdobyte odznaki: id → ISO data zdobycia. */
   badges: Record<string, string>;
-  /** Dodatek, który nosi Kostek (odblokowany odznaką), albo null. */
+  /** Dodatek, który nosi Kostek (odblokowany odznaką), albo null. Odznaki są na razie wyłączone. */
   kostekAccessory: string | null;
+  /** Kostek: full = z dymkami, icon = sama ikona bez dymków, off = wyłączony. */
+  kostekMode: KostekMode;
+  /** Forma, w jakiej Kostek się zwraca: f – żeńska, m – męska. */
+  addressForm: AddressForm;
 };
+
+export type KostekMode = 'full' | 'icon' | 'off';
 
 export type AppData = {
   schemaVersion: number;
@@ -45,6 +52,8 @@ export function emptyData(): AppData {
       startedAt: new Date().toISOString(),
       badges: {},
       kostekAccessory: null,
+      kostekMode: 'full',
+      addressForm: 'f',
     },
     subjects: [],
     absences: [],

@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { BackupReminder } from '@/components/BackupReminder';
 import { CountdownStrip } from '@/components/calendar/CountdownStrip';
 import { InstallBanner } from '@/components/InstallBanner';
 import { KostekSays } from '@/components/kostek/KostekSays';
@@ -17,15 +16,13 @@ import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
 import { listEvents } from '@/db/calendar';
 import { addAbsence, deleteAbsence, listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { useAppSettings } from '@/hooks/useAppSettings';
 import { summarizeSubject } from '@/lib/calc';
 import { todayISO } from '@/lib/dates';
-import { countdown, countdownEvents, nextTest, reminderSentence } from '@/lib/events';
-import { homeLineWithReminder } from '@/lib/messages';
+import { countdownEvents } from '@/lib/events';
+import { KOSTEK_TEXT } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
 
 export function HomeScreen() {
-  const settings = useAppSettings();
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const { data: events } = useLiveQuery(listEvents);
   const snack = useSnackbar();
@@ -42,12 +39,6 @@ export function HomeScreen() {
   );
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
   const today = todayISO();
-  const test = nextTest(events ?? [], today);
-  const line = homeLineWithReminder(
-    items,
-    settings?.userName,
-    test ? { text: reminderSentence(test, subjectName(test.subjectId), today), days: countdown(test.date, today).days } : null,
-  );
   const countdowns = countdownEvents(events ?? [], today);
 
   async function quickAbsence(subjectId: number, subjectName: string) {
@@ -71,10 +62,8 @@ export function HomeScreen() {
         }
       >
         <InstallBanner />
-        <KostekSays mood={line.mood} text={line.text} size={96} />
-        {settings && (
-          <BackupReminder settings={settings} hasData={items.length > 0 || (events?.length ?? 0) > 0} />
-        )}
+        {/* Kostek odzywa się tu tylko przy pustej liście – podsumowania są na kartach. */}
+        {subjects && items.length === 0 && <KostekSays mood="hello" text={KOSTEK_TEXT.noSubjects} size={84} essential />}
 
         <CountdownStrip
           events={countdowns}

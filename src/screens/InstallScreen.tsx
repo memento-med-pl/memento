@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { KostekSays } from '@/components/kostek/KostekSays';
+import { KOSTEK_TEXT } from '@/lib/messages';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -48,12 +49,7 @@ export function InstallScreen() {
         </>
       }
     >
-      <KostekSays
-        mood="happy"
-        layout="column"
-        size={120}
-        text={`Cześć! Zanim zaczniemy: dodaj mnie do ekranu początkowego. Wtedy działam jak zwykła aplikacja, także bez internetu.`}
-      />
+      <KostekSays mood="hello" layout="column" size={120} always text={KOSTEK_TEXT.install} />
       <Card className="gap-4">
         {steps.map((s, i) => (
           <View key={i} className="flex-row items-center gap-3">

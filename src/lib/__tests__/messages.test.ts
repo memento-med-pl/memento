@@ -1,15 +1,17 @@
-import { summarizeSubject } from '../calc';
-import { homeLine, pointsSentence, subjectLine } from '../messages';
-import { summarizePoints } from '../calc';
+import { summarizePoints, summarizeSubject } from '../calc';
+import { g, jokeTime, neededGradeLabel, pointsSentence, subjectLine, KOSTEK_TEXT } from '../messages';
 
 const a = (maxPoints: number, score: number | null = null) => ({ maxPoints, score });
 
 describe('Kostek – teksty', () => {
   it('mówi konkretnie, ile brakuje', () => {
     const p = summarizePoints([a(60, 38), a(20), a(20)], 50);
-    expect(pointsSentence(p)).toBe(
-      'Brakuje 12 pkt z 40 możliwych, czyli średnio 30% z każdego kolejnego zaliczenia.',
-    );
+    expect(pointsSentence(p)).toBe('Brakuje 12 pkt, a zostały 2 zaliczenia. To średnio 30% z każdego.');
+  });
+
+  it('odmienia „zostało 5 zaliczeń”', () => {
+    const p = summarizePoints([a(10, 1), a(10), a(10), a(10), a(10), a(10)], 50);
+    expect(pointsSentence(p)).toContain('a zostało 5 zaliczeń');
   });
 
   it('zaokrągla potrzebny procent w górę', () => {
@@ -17,59 +19,44 @@ describe('Kostek – teksty', () => {
     expect(pointsSentence(p)).toContain('średnio 34%');
   });
 
-  it('zwraca się po imieniu', () => {
-    expect(homeLine([], 'Ola').text).toMatch(/^Hej, Ola!/);
-    expect(homeLine([], '').text).toMatch(/^Hej!/);
+  it('przy ostrzeżeniu: konkret, bez żartu, nastrój „uwaga”', () => {
+    const s = summarizeSubject({ absenceLimit: 1, passPercent: 50 }, [{ madeUp: false }, { madeUp: false }], [a(100)]);
+    const line = subjectLine('Histologia', s, { seed: 3 });
+    expect(line?.mood).toBe('warning');
+    expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 z 1.')).toBe(true);
   });
 
-  it('na ekranie głównym mówi o najpilniejszym przedmiocie', () => {
-    const calm = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
-    const risky = summarizeSubject({ absenceLimit: 3, passPercent: 90 }, [], [a(10, 2), a(10)]);
-    const line = homeLine(
-      [
-        { name: 'Łacina', summary: calm },
-        { name: 'Anatomia', summary: risky },
-      ],
-      'Ola',
-    );
-    expect(line.mood).toBe('worried');
-    expect(line.text).toContain('Anatomia wymaga uwagi');
+  it('gdy wszystko idzie zwyczajnie – Kostek milczy', () => {
+    const s = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
+    expect(subjectLine('Anatomia', s)).toBeNull();
   });
 
-  it('świętuje, gdy wszystko zaliczone', () => {
-    const passed = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(10, 9)]);
-    expect(homeLine([{ name: 'Biofizyka', summary: passed }], 'Ola').mood).toBe('celebrating');
+  it('sukces – odhacza; żart najwyżej co trzeci raz', () => {
+    const s = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(10, 9)]);
+    expect(subjectLine('Biofizyka', s, { seed: 1 })).toEqual({ mood: 'success', text: 'Biofizyka: wyniki zaliczone. Odhaczam.' });
+    expect(subjectLine('Biofizyka', s, { seed: 3 })?.text).toContain('Szkielet w pełni złożony.');
+    expect([1, 2, 3, 4, 5, 6].filter((seed) => jokeTime({ seed })).length).toBe(2);
   });
 
-  it('przy nieobecnościach mówi o nich najpierw', () => {
-    const s = summarizeSubject(
-      { absenceLimit: 1, passPercent: 50 },
-      [{ madeUp: false }, { madeUp: false }],
-      [a(100)],
-    );
-    const line = subjectLine('Histologia', s);
-    expect(line.mood).toBe('worried');
-    expect(line.text.startsWith('Limit nieobecności przekroczony: 2 z 1.')).toBe(true);
+  it('forma żeńska domyślnie, męska na życzenie', () => {
+    expect(g(undefined, 'musiała', 'musiał')).toBe('musiała');
+    expect(g({ form: 'm' }, 'musiała', 'musiał')).toBe('musiał');
+    expect(KOSTEK_TEXT.welcome()).toContain('żebyś Ty nie musiała');
+    expect(KOSTEK_TEXT.welcome({ form: 'm' })).toContain('żebyś Ty nie musiał');
   });
-});
 
-import { homeLineWithReminder } from '../messages';
-
-describe('Kostek przypomina o sprawdzianie na ekranie głównym', () => {
-  it('bliski sprawdzian idzie na początek', () => {
-    const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
-    const line = homeLineWithReminder([{ name: 'Anatomia', summary: ok }], 'Ola', {
-      text: 'Pojutrze kolokwium z anatomii!',
-      days: 2,
-    });
-    expect(line.text).toBe('Hej, Ola! Pojutrze kolokwium z anatomii!');
+  it('oceny: zamiast „potrzeba średnio 2,25” – „wystarczą trójki”', () => {
+    expect(neededGradeLabel(2.25)).toBe('wystarczą trójki');
+    expect(neededGradeLabel(3)).toBe('wystarczą trójki');
+    expect(neededGradeLabel(3.75)).toBe('potrzeba śr. 3,75 (np. same czwórki)');
+    expect(neededGradeLabel(3.2)).toBe('potrzeba śr. 3,2 (np. same 3,5)');
+    expect(neededGradeLabel(4.8, true)).toBe('potrzeba śr. 4,8');
   });
-  it('dalszy sprawdzian na końcu', () => {
-    const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
-    const line = homeLineWithReminder([{ name: 'Anatomia', summary: ok }], 'Ola', {
-      text: 'Za 6 dni egzamin z biochemii.',
-      days: 6,
-    });
-    expect(line.text).toBe('Hej, Ola! Wszystko pod kontrolą. Tak trzymaj! Za 6 dni egzamin z biochemii.');
+
+  it('teksty krótkie: najwyżej 2 zdania i bez wykrzykników', () => {
+    for (const t of [KOSTEK_TEXT.noSubjects, KOSTEK_TEXT.noAbsences, KOSTEK_TEXT.emptyCalendar, KOSTEK_TEXT.install]) {
+      expect(t).not.toContain('!');
+      expect(t.split(/[.?]\s/).length).toBeLessThanOrEqual(2);
+    }
   });
 });

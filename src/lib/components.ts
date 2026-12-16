@@ -116,3 +116,28 @@ export function expandComponents(components: PointComponent[]): AssessmentDraft[
 export function componentTotal(components: PointComponent[]): number {
   return components.reduce((sum, c) => sum + c.count * c.pointsEach, 0);
 }
+
+export type ScoreKind = { category: string; itemName: string; defaultMax: number };
+
+/**
+ * Rodzaje zaliczeń do szybkiego dodania wyniku: najpierw te, które przedmiot już ma,
+ * potem typowe (wejściówki, kolokwia…), na końcu „Inne”.
+ */
+export function scoreKinds(assessments: { category: string; maxPoints: number }[]): ScoreKind[] {
+  const out: ScoreKind[] = [];
+  const seen = new Set<string>();
+  const add = (k: ScoreKind) => {
+    const key = k.category.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(k);
+  };
+  for (const a of assessments) {
+    if (a.category === 'Oceny' || a.category === 'Inne') continue;
+    const preset = COMPONENT_PRESETS.find((p) => p.category.toLowerCase() === a.category.toLowerCase());
+    add({ category: a.category, itemName: preset?.itemName ?? a.category, defaultMax: a.maxPoints });
+  }
+  for (const p of COMPONENT_PRESETS) add({ category: p.category, itemName: p.itemName, defaultMax: p.pointsEach });
+  add({ category: 'Inne', itemName: 'Wynik', defaultMax: 10 });
+  return out;
+}

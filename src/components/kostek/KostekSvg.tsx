@@ -78,7 +78,7 @@ function Arm({ shoulder, side, upper, fore }: { shoulder: Pt; side: -1 | 1; uppe
 }
 
 function Eye({ cx, cy, mood, blink }: { cx: number; cy: number; mood: KostekMood; blink: boolean }) {
-  if (mood === 'celebrating') {
+  if (mood === 'success') {
     // ^ ^ – oczy zmrużone ze szczęścia
     return (
       <Path
@@ -90,7 +90,7 @@ function Eye({ cx, cy, mood, blink }: { cx: number; cy: number; mood: KostekMood
       />
     );
   }
-  if (blink) {
+  if (blink || mood === 'sleep') {
     return (
       <Path
         d={`M${cx - 7} ${cy + 1} Q${cx} ${cy + 6} ${cx + 7} ${cy + 1}`}
@@ -101,13 +101,14 @@ function Eye({ cx, cy, mood, blink }: { cx: number; cy: number; mood: KostekMood
       />
     );
   }
-  const down = mood === 'worried' || mood === 'sad' ? 1.2 : 0;
+  // przy nauce wzrok w książce, przy niepokoju – lekko w dół
+  const down = mood === 'study' ? 2.6 : mood === 'warning' ? 1.2 : 0;
   return (
     <G>
       <Ellipse cx={cx} cy={cy} rx={8.6} ry={9.8} fill={SOCKET} />
       <Circle cx={cx + 2.8} cy={cy - 3.4 + down} r={3.4} fill="#FFFFFF" />
       <Circle cx={cx - 3} cy={cy + 3.8 + down} r={1.5} fill="#FFFFFF" opacity={0.9} />
-      {(mood === 'worried' || mood === 'sad') && <Circle cx={cx + 3.6} cy={cy + 4.4} r={1} fill="#FFFFFF" opacity={0.7} />}
+      {mood === 'warning' && <Circle cx={cx + 3.6} cy={cy + 4.4} r={1} fill="#FFFFFF" opacity={0.7} />}
     </G>
   );
 }
@@ -116,7 +117,7 @@ function Mouth({ mood }: { mood: KostekMood }) {
   const teeth = (y: number, xs: number[]) =>
     xs.map((x) => <Path key={x} d={`M${x} ${y} l0 2`} stroke={OUTLINE} strokeWidth={0.7} />);
   switch (mood) {
-    case 'celebrating':
+    case 'success':
       return (
         <G>
           <Path d="M48 59 Q60 75 72 59 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} strokeLinejoin="round" />
@@ -125,7 +126,7 @@ function Mouth({ mood }: { mood: KostekMood }) {
           <Ellipse cx={60} cy={67.6} rx={4.4} ry={2.2} fill="#FF7A93" />
         </G>
       );
-    case 'happy':
+    case 'hello':
       return (
         <G>
           <Path d="M50.5 60 Q60 70 69.5 60 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} strokeLinejoin="round" />
@@ -133,23 +134,13 @@ function Mouth({ mood }: { mood: KostekMood }) {
           {teeth(60.8, [56, 60, 64])}
         </G>
       );
-    case 'concerned':
-      return (
-        <Path
-          d="M51.5 63 Q55.8 60.2 60 63 Q64.2 65.8 68.5 63"
-          stroke={SOCKET}
-          strokeWidth={2.4}
-          strokeLinecap="round"
-          fill="none"
-        />
-      );
-    case 'worried':
+    case 'warning':
       return <Path d="M53 66 Q60 58.5 67 66 Q60 63.6 53 66 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />;
-    case 'sad':
-      // podkówka
-      return (
-        <Path d="M52.5 66.5 Q60 59.5 67.5 66.5" stroke={SOCKET} strokeWidth={2.6} strokeLinecap="round" fill="none" />
-      );
+    case 'study':
+      // skupienie – lekko zaciśnięte usta
+      return <Path d="M54.5 63.5 Q60 65.5 65.5 63.5" stroke={SOCKET} strokeWidth={2.4} strokeLinecap="round" fill="none" />;
+    case 'sleep':
+      return <Ellipse cx={60} cy={64} rx={2.4} ry={2.8} fill={SOCKET} />;
   }
 }
 
@@ -252,29 +243,13 @@ function Head({ mood, blink, accessory }: { mood: KostekMood; blink: boolean; ac
 
       <Eye cx={47} cy={37} mood={mood} blink={blink} />
       <Eye cx={73} cy={37} mood={mood} blink={blink} />
-      {accessory === 'glasses' && <Glasses />}
+      {(accessory === 'glasses' || mood === 'study') && <Glasses />}
 
       {/* brwi (łuki brwiowe) – mimika */}
-      {mood === 'concerned' && (
-        <G>
-          <Path d="M39.5 25 Q46 22.4 53 23.6" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
-          <Path d="M67 23.6 Q74 22.4 80.5 25" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
-        </G>
-      )}
-      {mood === 'worried' && (
+      {mood === 'warning' && (
         <G>
           <Path d="M40 26.5 L53.5 21.5" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
           <Path d="M66.5 21.5 L80 26.5" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
-        </G>
-      )}
-
-      {mood === 'sad' && (
-        <G>
-          {/* brwi uniesione do środka */}
-          <Path d="M40 27 Q46 25.5 53 22" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
-          <Path d="M67 22 Q74 25.5 80 27" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
-          {/* łezka */}
-          <Path d="M43.5 46 Q40.6 51.5 43.5 54 Q46.4 51.5 43.5 46 Z" fill={SWEAT} stroke={OUTLINE} strokeWidth={1} />
         </G>
       )}
 
@@ -283,7 +258,7 @@ function Head({ mood, blink, accessory }: { mood: KostekMood; blink: boolean; ac
 
       <Mouth mood={mood} />
 
-      {mood === 'worried' && (
+      {mood === 'warning' && (
         <Path d="M91 18 Q86.5 26 91 29.5 Q95.5 26 91 18 Z" fill={SWEAT} stroke={OUTLINE} strokeWidth={1.2} />
       )}
     </G>
@@ -319,23 +294,23 @@ const REST: ArmPose = { upper: 12, fore: 6 };
 
 function armPoses(mood: KostekMood, wiggle: number): [ArmPose, ArmPose] {
   switch (mood) {
-    case 'celebrating': {
+    case 'success': {
       const up: ArmPose = { upper: 135 + wiggle * 8, fore: 168 + wiggle * 18 };
       return [up, up];
     }
-    case 'happy':
+    case 'hello':
       // lewa luźno, prawą macha
       return [REST, { upper: 70, fore: 152 + wiggle * 24 }];
-    case 'worried':
-      // nerwowo splecione dłonie
-      return [
-        { upper: 8, fore: -38 },
-        { upper: 8, fore: -38 },
-      ];
-    case 'concerned':
+    case 'warning':
+      // dłoń przy brodzie – „hmm, to trzeba ogarnąć”
       return [REST, { upper: 16, fore: -18 }];
-    case 'sad':
-      // ręce bezwładnie zwieszone
+    case 'study':
+      // obie ręce pod książką (dłonie rysuje Book na jej brzegach)
+      return [
+        { upper: 14, fore: -60 },
+        { upper: 14, fore: -60 },
+      ];
+    case 'sleep':
       return [
         { upper: 4, fore: 0 },
         { upper: 4, fore: 0 },
@@ -343,12 +318,62 @@ function armPoses(mood: KostekMood, wiggle: number): [ArmPose, ArmPose] {
   }
 }
 
+/** Otwarta książka trzymana przed klatką piersiową (nastrój „nauka”) – rysowana na rękach, dłonie na brzegach. */
+function Book() {
+  return (
+    <G>
+      <Path
+        d="M40 96 L40 117 Q50 115 60 118 Q70 115 80 117 L80 96 Q70 94 60 97 Q50 94 40 96 Z"
+        fill={TUBE}
+        stroke={OUTLINE}
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+      />
+      <Path d="M60 98 Q51 95.5 43 97 L43 114.5 Q51 113 60 115.5 Z" fill="#FFFFFF" stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />
+      <Path d="M60 98 Q69 95.5 77 97 L77 114.5 Q69 113 60 115.5 Z" fill="#FFFFFF" stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />
+      {[101.5, 105, 108.5].map((y) => (
+        <G key={y}>
+          <Path d={`M46.5 ${y} Q51 ${y - 0.8} 56.5 ${y + 0.6}`} stroke={BONE_SHADE} strokeWidth={1.2} strokeLinecap="round" fill="none" />
+          <Path d={`M63.5 ${y + 0.6} Q69 ${y - 0.8} 73.5 ${y}`} stroke={BONE_SHADE} strokeWidth={1.2} strokeLinecap="round" fill="none" />
+        </G>
+      ))}
+      {/* dłonie na brzegach książki */}
+      {[41.5, 78.5].map((x) => (
+        <G key={x}>
+          <Circle cx={x} cy={110} r={4} fill={BONE} stroke={OUTLINE} strokeWidth={1.3} />
+          <Circle cx={x + (x < 60 ? 3.2 : -3.2)} cy={107} r={1.9} fill={BONE} stroke={OUTLINE} strokeWidth={1.1} />
+        </G>
+      ))}
+    </G>
+  );
+}
+
+/** „Z z” nad głową śpiącego Kostka. */
+function Zzz() {
+  return (
+    <G>
+      <Path d="M93 14 L101 14 L93 22 L101 22" stroke={TUBE} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M105 4 L110 4 L105 9 L110 9" stroke={TUBE} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.7} />
+    </G>
+  );
+}
+
 export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle = 0, accessory = null }: KostekRendererProps) {
-  const celebrating = mood === 'celebrating';
+  const celebrating = mood === 'success';
   const [left, right] = armPoses(mood, wiggle);
-  // przechylenie głowy: zaciekawione przy zmartwieniu, kołysze się przy machaniu
+  // przechylenie głowy: zamyślone przy niepokoju, opada we śnie, kołysze się przy machaniu
   const tilt =
-    mood === 'concerned' ? -7 : mood === 'sad' ? 6 : mood === 'happy' ? 3 + wiggle * 3 : celebrating ? wiggle * 4 : 0;
+    mood === 'warning'
+      ? -7
+      : mood === 'sleep'
+        ? 9
+        : mood === 'study'
+          ? 4
+          : mood === 'hello'
+            ? 3 + wiggle * 3
+            : celebrating
+              ? wiggle * 4
+              : 0;
 
   const hips: [Pt, Pt] = [
     [53.5, 134],
@@ -471,9 +496,12 @@ export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle 
       </G>
       {accessory === 'bowtie' && <BowTie />}
 
+      {mood === 'sleep' && <Zzz />}
+
       {/* ręce na wierzchu – przy świętowaniu sięgają nad głowę */}
       <Arm shoulder={[44, 89]} side={-1} upper={left.upper} fore={left.fore} />
       <Arm shoulder={[76, 89]} side={1} upper={right.upper} fore={right.fore} />
+      {mood === 'study' && <Book />}
     </Svg>
   );
 }

@@ -61,27 +61,6 @@ export function parseBackup<T extends DataShape>(text: string): ParseResult<T> {
   };
 }
 
-/** Czy Kostek ma przypomnieć o kopii (raz w tygodniu). */
-export function shouldRemindBackup(opts: {
-  lastBackupAt: string | null;
-  snoozedUntil: string | null;
-  hasData: boolean;
-  now?: Date;
-}): boolean {
-  const now = opts.now ?? new Date();
-  if (!opts.hasData) return false;
-  if (opts.snoozedUntil && new Date(opts.snoozedUntil).getTime() > now.getTime()) return false;
-  if (!opts.lastBackupAt) return true;
-  return diffDays(toISODate(new Date(opts.lastBackupAt)), toISODate(now)) >= BACKUP_INTERVAL_DAYS;
-}
-
-/** Data za tydzień (dla „Przypomnij za tydzień”). */
-export function snoozeUntil(now: Date = new Date()): string {
-  const d = new Date(now);
-  d.setDate(d.getDate() + BACKUP_INTERVAL_DAYS);
-  return d.toISOString();
-}
-
 /** „3 grudnia (12 dni temu)” albo „jeszcze nigdy”. */
 export function lastBackupLabel(lastBackupAt: string | null, now: Date = new Date()): string {
   if (!lastBackupAt) return 'jeszcze nigdy';
@@ -89,11 +68,4 @@ export function lastBackupLabel(lastBackupAt: string | null, now: Date = new Dat
   const days = diffDays(iso, todayISO(now));
   const when = days === 0 ? 'dziś' : days === 1 ? 'wczoraj' : `${countPl(days, 'dzień', 'dni', 'dni')} temu`;
   return `${formatDateLong(iso, now)} (${when})`;
-}
-
-/** Co mówi Kostek, przypominając o kopii. */
-export function backupReminderText(lastBackupAt: string | null, now: Date = new Date()): string {
-  return lastBackupAt
-    ? `Ostatnia kopia: ${lastBackupLabel(lastBackupAt, now)}. Zapiszmy nową – zajmie chwilę, a dane będą bezpieczne.`
-    : 'Nie masz jeszcze kopii danych. Zapiszmy ją – jeśli przeglądarka coś wyczyści, nic nie zginie.';
 }

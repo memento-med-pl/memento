@@ -1,9 +1,9 @@
 // Publiczny komponent awatara. Reszta aplikacji używa TYLKO tego pliku:
-//   <Kostek mood="happy" />
+//   <Kostek mood="hello" />
 // Renderer (SVG teraz, Rive w przyszłości) jest wymienny – patrz KostekSvg.tsx.
 //
-// Kostek „żyje”: oddycha, mruga, macha (gdy jest zadowolony), podskakuje (gdy świętuje),
-// drży (gdy się martwi), a dotknięty – podskakuje i macha. Przy włączonym
+// Kostek „żyje”: oddycha, mruga, macha (powitanie), podskakuje (sukces),
+// czasem drgnie (uwaga), śpi spokojnie (sen), a dotknięty – podskakuje i macha. Przy włączonym
 // „Ogranicz ruch” stoi spokojnie (zmienia się tylko mina).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -39,11 +39,11 @@ export type KostekProps = {
 };
 
 const MOOD_LABEL: Record<KostekMood, string> = {
-  happy: 'zadowolony',
-  worried: 'zmartwiony',
-  concerned: 'zaniepokojony',
-  celebrating: 'świętujący',
-  sad: 'smutny',
+  hello: 'macha na powitanie',
+  success: 'cieszy się',
+  warning: 'zaniepokojony',
+  study: 'uczy się',
+  sleep: 'śpi',
 };
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -113,14 +113,14 @@ function useLife(mood: KostekMood, reduced: boolean) {
     return () => clearTimeout(timer);
   }, [reduced]);
 
-  // zadowolony – macha co jakiś czas; świętujący – wymachuje rękami
+  // powitanie – macha co jakiś czas; sukces – wymachuje rękami
   useEffect(() => {
-    if (reduced || (mood !== 'happy' && mood !== 'celebrating')) return;
+    if (reduced || (mood !== 'hello' && mood !== 'success')) return;
     let timer: ReturnType<typeof setTimeout>;
     const loop = (first: boolean) => {
       timer = setTimeout(
         () => {
-          wave(mood === 'celebrating' ? 1600 : 1300);
+          wave(mood === 'success' ? 1600 : 1300);
           loop(false);
         },
         first ? 500 : rand(5000, 9000),
@@ -162,9 +162,10 @@ export function Kostek({ mood, size = 96, framing = 'full', accessory }: KostekP
     if (reduced) return;
 
     const ease = Easing.inOut(Easing.quad);
-    breath.value = withRepeat(withTiming(1, { duration: 1700, easing: ease }), -1, true);
+    // we śnie oddycha wolniej
+    breath.value = withRepeat(withTiming(1, { duration: mood === 'sleep' ? 2600 : 1700, easing: ease }), -1, true);
 
-    if (mood === 'celebrating') {
+    if (mood === 'success') {
       lift.value = withRepeat(
         withSequence(
           withTiming(-9, { duration: 220, easing: Easing.out(Easing.quad) }),
@@ -173,13 +174,13 @@ export function Kostek({ mood, size = 96, framing = 'full', accessory }: KostekP
         ),
         -1,
       );
-    } else if (mood === 'worried') {
+    } else if (mood === 'warning') {
       shake.value = withRepeat(
         withSequence(
-          withDelay(1800, withTiming(2.2, { duration: 60 })),
-          withTiming(-2.2, { duration: 70 }),
-          withTiming(1.6, { duration: 70 }),
+          withDelay(3200, withTiming(1.6, { duration: 60 })),
           withTiming(-1.6, { duration: 70 }),
+          withTiming(1, { duration: 70 }),
+          withTiming(-1, { duration: 70 }),
           withTiming(0, { duration: 60 }),
         ),
         -1,

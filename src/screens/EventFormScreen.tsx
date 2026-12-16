@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { MonthCalendar, type MonthValue } from '@/components/calendar/MonthCalendar';
-import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { notify } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/Button';
@@ -155,11 +154,6 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
   }
 
   const cd = countdown(date);
-  const kostekText = editing
-    ? 'Zmieniamy wpis. Wszystko poprawisz tutaj.'
-    : isTest(type) && subject && assessmentOptions.length
-      ? 'Które to zaliczenie? Połączę wpis z punktami, żeby łatwo wpisać wynik.'
-      : 'Co dopisujemy do kalendarza? Policzę, ile dni zostało.';
 
   if (!loaded) return <Screen header={<ScreenHeader backIcon="close" />}>{null}</Screen>;
 
@@ -168,8 +162,6 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
       header={<ScreenHeader title={editing ? 'Edytuj wpis' : 'Nowy wpis'} backIcon="close" />}
       footer={<Button label="Zapisz" icon="checkmark" onPress={save} loading={saving} />}
     >
-      <KostekSays mood="happy" text={kostekText} size={76} />
-
       <View className="gap-2">
         <AppText variant="caption" tone="muted">
           Rodzaj
@@ -263,7 +255,7 @@ export function EventFormScreen({ id, date: initialDate, type: initialType, subj
       <Card className="gap-1">
         <SwitchRow
           label="Odliczanie na ekranie głównym"
-          hint="Kostek pokaże, ile dni zostało"
+          hint="Pokaże, ile dni zostało"
           value={countdownOn}
           onChange={(v) => {
             setCountdownOn(v);

@@ -36,10 +36,10 @@ import {
 } from '@/db/subjects';
 import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { useAppSettings } from '@/hooks/useAppSettings';
+import { useVoice } from '@/hooks/useVoice';
 import { effectiveScore, formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
-import { subjectLine } from '@/lib/messages';
+import { KOSTEK_TEXT, subjectLine } from '@/lib/messages';
 import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
 import { useColors } from '@/theme/colors';
 import { enterUp } from '@/theme/motion';
@@ -47,7 +47,7 @@ import { enterUp } from '@/theme/motion';
 type Tab = 'absences' | 'points' | 'settings';
 
 export function SubjectDetailScreen({ id }: { id: number }) {
-  const settings = useAppSettings();
+  const voice = useVoice();
   const { data: subject, loading } = useLiveQuery(() => getSubjectWithData(id), [id]);
   const [tab, setTab] = useState<Tab>('points');
   const snack = useSnackbar();
@@ -65,12 +65,13 @@ export function SubjectDetailScreen({ id }: { id: number }) {
     );
   }
 
-  const line = subjectLine(subject.name, summary, settings?.userName);
+  // Kostek tylko przy sukcesie albo ostrzeżeniu – i mały, żeby nie zasłaniał wyników.
+  const line = subjectLine(subject.name, summary, voice);
 
   return (
     <View className="flex-1">
       <Screen header={<ScreenHeader title={subject.name} right={<View className="pr-3"><StatusPill level={summary.level} /></View>} />}>
-        <KostekSays mood={line.mood} text={line.text} size={84} />
+        {line && <KostekSays mood={line.mood} text={line.text} size={60} />}
         <Overview summary={summary} />
         <SegmentedControl
           value={tab}
@@ -208,9 +209,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
       )}
 
       {subject.absences.length === 0 && !adding && (
-        <AppText tone="muted" className="text-center">
-          Brak nieobecności. Tak trzymaj!
-        </AppText>
+        <KostekSays mood="success" text={KOSTEK_TEXT.noAbsences} size={56} essential />
       )}
 
       {subject.absences.map((a) => (

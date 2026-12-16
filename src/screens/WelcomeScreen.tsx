@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { loadSampleData } from '@/db/sample';
+import { KOSTEK_TEXT } from '@/lib/messages';
 import { updateSettings } from '@/db/settings';
 import { enterUp } from '@/theme/motion';
 
@@ -17,9 +18,7 @@ export function WelcomeScreen() {
   const [busy, setBusy] = useState<'start' | 'sample' | null>(null);
   const trimmed = name.trim();
 
-  const text = trimmed
-    ? `Miło mi, ${trimmed}! Będę pilnować z Tobą nieobecności, punktów i zajęć. Zaczynamy?`
-    : 'Cześć! Jestem Kostek. Pomogę Ci ogarnąć studia: nieobecności, punkty i zajęcia. Jak masz na imię?';
+  const text = trimmed ? KOSTEK_TEXT.welcomeNamed(trimmed) : KOSTEK_TEXT.welcome();
 
   async function finish(withSample: boolean) {
     setBusy(withSample ? 'sample' : 'start');
@@ -57,7 +56,7 @@ export function WelcomeScreen() {
         </AppText>
       </Animated.View>
       <Animated.View entering={enterUp(1)}>
-        <KostekSays mood={trimmed ? 'celebrating' : 'happy'} text={text} size={150} layout="column" />
+        <KostekSays mood="hello" text={text} size={150} layout="column" always />
       </Animated.View>
       <Animated.View entering={enterUp(2)}>
         <View className="pt-2">

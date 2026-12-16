@@ -1,4 +1,4 @@
-// Zapis wyniku + reakcja Kostka (świętuje dobrą ocenę, smuci się przy niezaliczonej).
+// Zapis wyniku + krótka reakcja Kostka (sukces albo ostrzeżenie).
 
 import { getData } from '@/db/store';
 import { setAssessmentScore } from '@/db/subjects';
@@ -14,6 +14,9 @@ export async function recordScore(
 ): Promise<void> {
   await setAssessmentScore(a.id, score);
   if (score === null) return;
+  const settings = getData().settings;
+  // Dymki z reakcjami tylko w pełnym trybie Kostka.
+  if (settings.kostekMode !== 'full') return;
   showReaction(
     reactionForScore({
       score,
@@ -23,7 +26,7 @@ export async function recordScore(
       required: a.required,
       itemName: a.name,
       subjectName: subject.name,
-      userName: getData().settings.userName,
+      voice: { name: settings.userName, form: settings.addressForm, seed: Math.floor(Date.now() / 1000) },
       retake: (a.previousScores?.length ?? 0) > 0,
     }),
   );

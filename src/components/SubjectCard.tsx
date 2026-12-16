@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { formatNumber, gradeFraction, type SubjectSummary } from '@/lib/calc';
+import { neededGradeLabel } from '@/lib/messages';
 import { useColors } from '@/theme/colors';
 
 import { AppText } from './ui/AppText';
@@ -17,7 +18,7 @@ function pointsCaption(s: SubjectSummary): string {
     case 'none':
       return 'brak zaliczeń punktowych';
     case 'passed':
-      return 'zaliczone!';
+      return 'zaliczone';
     case 'impossible':
       return 'nie da się z samych punktów';
     default:
@@ -30,12 +31,12 @@ function gradesCaption(s: SubjectSummary): string {
   if (s.required.failed.length > 0) return 'do poprawy';
   switch (s.scoreStatus) {
     case 'passed':
-      return 'zaliczone!';
+      return 'zaliczone';
     case 'impossible':
       return `poniżej ${formatNumber(g.target)}`;
     default:
       return g.neededAverage !== null && g.status !== 'passed'
-        ? `potrzeba śr. ${formatNumber(Math.ceil(g.neededAverage * 100) / 100)}`
+        ? neededGradeLabel(g.neededAverage, true)
         : 'zostało obowiązkowe';
   }
 }

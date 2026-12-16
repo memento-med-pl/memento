@@ -1,6 +1,7 @@
 // Szybkie wpisanie oceny / wyniku – bez wchodzenia w szczegóły przedmiotu.
 // Oceny: wybierasz pozycję i stukasz w ocenę (zapis od razu).
 // Punkty: wybierasz pozycję, wpisujesz liczbę, „Zapisz”.
+// Nowa pozycja: najpierw rodzaj (wejściówka, kolokwium, egzamin…), nazwa podpowiada się sama.
 
 import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
@@ -9,6 +10,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { addAssessment, deleteAssessment, getSubjectWithData, setAssessmentScore, type SubjectWithData } from '@/db/subjects';
 import { recordScore } from '@/services/scoring';
 import { formatNumber, parseScore } from '@/lib/calc';
+import { scoreKinds } from '@/lib/components';
 import { GRADES, MAX_GRADE, type Assessment } from '@/lib/types';
 import { useColors } from '@/theme/colors';
 import { FONT } from '@/theme/fonts';
@@ -35,14 +37,19 @@ export function QuickScore({
   const grades = subject.gradingMode === 'grades';
   const pending = useMemo(() => subject.assessments.filter((a) => a.score === null), [subject.assessments]);
   const [chosen, setChosen] = useState<number>(pending[0]?.id ?? NEW);
+  const kinds = useMemo(() => scoreKinds(subject.assessments), [subject.assessments]);
+  const [kindIndex, setKindIndex] = useState(0);
+  const kind = kinds[kindIndex] ?? kinds[0];
   const [newName, setNewName] = useState('');
-  const [newMax, setNewMax] = useState('10');
+  const [newMax, setNewMax] = useState(String(kinds[0]?.defaultMax ?? 10));
   const [points, setPoints] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const item: Assessment | undefined = pending.find((a) => a.id === chosen);
   const isNew = chosen === NEW;
-  const defaultNewName = grades ? `Ocena ${subject.assessments.length + 1}` : `Wynik ${subject.assessments.length + 1}`;
+  const inKind = subject.assessments.filter((a) => a.category.toLowerCase() === kind.category.toLowerCase()).length;
+  const defaultNewName =
+    inKind === 0 && kind.category === kind.itemName ? kind.itemName : `${kind.itemName} ${inKind + 1}`;
 
   async function save(score: number) {
     let id = item?.id;
@@ -62,7 +69,7 @@ export function QuickScore({
         }
       }
       name = newName.trim() || defaultNewName;
-      id = await addAssessment(subject.id, { category: grades ? 'Oceny' : 'Inne', name, maxPoints: max });
+      id = await addAssessment(subject.id, { category: kind.category, name, maxPoints: max });
     }
     if (id === undefined) return;
     const createdId = isNew ? id : null;
@@ -113,6 +120,29 @@ export function QuickScore({
         ))}
         <Chip label="+ nowa" selected={isNew} onPress={() => setChosen(NEW)} />
       </ScrollView>
+
+      {isNew && (
+        <View className="gap-2">
+          <AppText variant="caption" tone="muted">
+            Rodzaj
+          </AppText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {kinds.map((k, i) => (
+              <Chip
+                key={k.category}
+                label={k.category}
+                selected={i === kindIndex}
+                onPress={() => {
+                  setKindIndex(i);
+                  setNewName('');
+                  setNewMax(String(k.defaultMax));
+                  setError(null);
+                }}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       {isNew && (
         <View className="flex-row gap-2">

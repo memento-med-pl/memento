@@ -13,10 +13,10 @@ const item = (p: Partial<Assessment>): Assessment => ({
 
 describe('ekran Dziś', () => {
   it('powitanie wg pory dnia', () => {
-    expect(greeting(8, 'Ola')).toBe('Dzień dobry, Ola!');
-    expect(greeting(14)).toBe('Cześć!');
-    expect(greeting(20, 'Ola')).toBe('Dobry wieczór, Ola!');
-    expect(greeting(2, 'Ola')).toBe('Hej, Ola!');
+    expect(greeting(8, 'Ola')).toBe('Dzień dobry, Ola.');
+    expect(greeting(14)).toBe('Cześć.');
+    expect(greeting(20, 'Ola')).toBe('Dobry wieczór, Ola.');
+    expect(greeting(2, 'Ola')).toBe('Hej, Ola.');
   });
 
   it('lista do zrobienia: poprawki, nieobecności, zagrożenia – pilne na górze', () => {
@@ -31,13 +31,53 @@ describe('ekran Dziś', () => {
     ]);
   });
 
-  it('Kostek mówi o sprawdzianie dziś / jutro', () => {
-    expect(todayLine({ hour: 8, name: 'Ola', today: [ev({})], tomorrow: [], todo: [] }).text).toBe(
-      'Dzień dobry, Ola! Dziś kolokwium: Kolokwium 1. Dasz radę – trzymam kciuki!',
+  const base = {
+    hour: 8,
+    voice: { name: 'Ola', seed: 1 },
+    today: [] as CalendarEvent[],
+    tomorrow: [] as CalendarEvent[],
+    todo: [],
+    next: null,
+    subjectName: (id: number | null) => (id === 1 ? 'Anatomia' : null),
+    subjects: { count: 2, allPassed: false },
+  };
+
+  it('nauka: sprawdzian dziś / jutro / w tym tygodniu', () => {
+    expect(todayLine({ ...base, today: [ev({})] })).toEqual({ mood: 'study', text: 'Dziś kolokwium z anatomii. Powodzenia.' });
+    expect(todayLine({ ...base, tomorrow: [ev({ type: 'exam', subjectId: null, title: 'Egzamin z angielskiego' })] }).text).toBe(
+      'Jutro egzamin: Egzamin z angielskiego. Powtórka dziś wieczorem?',
     );
-    expect(todayLine({ hour: 8, today: [], tomorrow: [ev({ type: 'exam', title: 'Egzamin z anatomii' })], todo: [] }).text).toBe(
-      'Dzień dobry! Jutro egzamin: Egzamin z anatomii. Krótka powtórka dziś?',
-    );
-    expect(todayLine({ hour: 8, today: [], tomorrow: [], todo: [] }).text).toBe('Dzień dobry! Dziś nic w kalendarzu. Spokojny dzień!');
+    const next = { event: ev({ date: '2026-12-20' }), subjectName: 'Anatomia', days: 4 };
+    expect(todayLine({ ...base, next }).text).toBe('Za 4 dni kolokwium z anatomii. Dobry moment, żeby zacząć.');
+    expect(todayLine({ ...base, next: { ...next, days: 7 }, voice: { seed: 3 } }).text).toMatch(/^Za tydzień kolokwium z anatomii\. (Stopa|Dłoń|Najmniejsza)/);
+  });
+
+  it('uwaga: liczba spraw zgadza się z listą „Do zrobienia”', () => {
+    const todo = [
+      { key: 'a', subjectId: 1, text: 'Biochemia: brakuje 35 pkt', level: 'danger' as const },
+      { key: 'b', subjectId: 2, text: 'Anatomia: do odrobienia 1 nieobecność', level: 'warning' as const },
+    ];
+    expect(todayLine({ ...base, todo })).toEqual({
+      mood: 'warning',
+      text: '2 sprawy do ogarnięcia. Najpilniejsza – Biochemia: brakuje 35 pkt.',
+    });
+    expect(todayLine({ ...base, todo: [todo[1]] }).text).toBe('Anatomia: do odrobienia 1 nieobecność. Szczegóły niżej.');
+  });
+
+  it('sen: brak terminów w najbliższym czasie', () => {
+    expect(todayLine(base)).toEqual({
+      mood: 'sleep',
+      text: 'Dzień dobry, Ola. W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.',
+    });
+    expect(todayLine({ ...base, voice: { seed: 3 } }).text).toBe('Nic na horyzoncie. Ja też idę spać.');
+    const far = { event: ev({ date: '2027-01-12' }), subjectName: 'Anatomia', days: 27 };
+    expect(todayLine({ ...base, next: far }).text).toMatch(/^Dzień dobry, Ola\. Spokój w kalendarzu\. Najbliższy termin: kolokwium z anatomii, /);
+  });
+
+  it('sukces: wszystko zaliczone', () => {
+    expect(todayLine({ ...base, subjects: { count: 3, allPassed: true } })).toEqual({
+      mood: 'success',
+      text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek.',
+    });
   });
 });

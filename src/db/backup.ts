@@ -26,9 +26,3 @@ export async function restoreBackup(data: AppData): Promise<void> {
     settings: { ...data.settings, onboarded: true, installHintSeen: true },
   });
 }
-
-export async function snoozeBackupReminder(until: string): Promise<void> {
-  await mutate((d) => {
-    d.settings.backupSnoozedUntil = until;
-  });
-}

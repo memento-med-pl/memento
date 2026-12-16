@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { confirmAsync } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { loadSampleData } from '@/db/sample';
@@ -49,17 +49,6 @@ export function SettingsScreen() {
 
   return (
     <Screen header={<ScreenHeader title="Ustawienia" backIcon="close" />}>
-      <KostekSays
-        mood={backupDone ? 'celebrating' : 'happy'}
-        text={
-          backupDone
-            ? 'Kopia zapisana! Dane są bezpieczne.'
-            : saved
-              ? `Zapisane! Od teraz mówię do Ciebie: ${name.trim() || 'bez imienia'}.`
-              : 'Tu zmienisz imię, zapiszesz kopię danych albo zaczniesz od nowa.'
-        }
-        size={72}
-      />
       <Card className="gap-3">
         <TextField
           label="Twoje imię"
@@ -71,7 +60,40 @@ export function SettingsScreen() {
           autoCapitalize="words"
           maxLength={30}
         />
-        <Button label="Zapisz imię" variant="secondary" onPress={saveName} disabled={name.trim() === (settings?.userName ?? '')} />
+        <Button
+          label={saved ? 'Zapisane' : 'Zapisz imię'}
+          icon={saved ? 'checkmark' : undefined}
+          variant="secondary"
+          onPress={saveName}
+          disabled={name.trim() === (settings?.userName ?? '')}
+        />
+      </Card>
+      <Card className="gap-3">
+        <AppText variant="heading">Kostek</AppText>
+        <AppText variant="caption" tone="muted">
+          Kostek odzywa się tylko w ważnych momentach. Możesz go ograniczyć do samej ikony albo wyłączyć – liczby i
+          terminy zostaną na ekranach.
+        </AppText>
+        <SegmentedControl
+          value={settings?.kostekMode ?? 'full'}
+          onChange={(v) => updateSettings({ kostekMode: v })}
+          options={[
+            { value: 'full', label: 'Z dymkami' },
+            { value: 'icon', label: 'Sama ikona' },
+            { value: 'off', label: 'Wyłączony' },
+          ]}
+        />
+        <AppText variant="caption" tone="muted">
+          Jak Kostek ma się do Ciebie zwracać?
+        </AppText>
+        <SegmentedControl
+          value={settings?.addressForm ?? 'f'}
+          onChange={(v) => updateSettings({ addressForm: v })}
+          options={[
+            { value: 'f', label: 'Forma żeńska' },
+            { value: 'm', label: 'Forma męska' },
+          ]}
+        />
       </Card>
       {backup.supported && (
         <Card className="gap-3">
@@ -81,8 +103,8 @@ export function SettingsScreen() {
             iCloud – wczytasz go nawet na nowym telefonie.
           </AppText>
           <Button
-            label="Zapisz kopię"
-            icon="download-outline"
+            label={backupDone ? 'Kopia zapisana' : 'Zapisz kopię'}
+            icon={backupDone ? 'checkmark' : 'download-outline'}
             onPress={async () => {
               if (await backup.save()) setBackupDone(true);
             }}

@@ -1,8 +1,8 @@
-// Jak Kostek reaguje na właśnie wpisany wynik: świętuje dobrą ocenę,
-// smuci się, gdy coś nie poszło – i zawsze dodaje otuchy.
+// Jak Kostek reaguje na właśnie wpisany wynik: krótko, po koledze.
+// Sukces – cieszy się; niezaliczone – konkret i plan, bez bagatelizowania.
 
 import { formatNumber } from './calc';
-import type { KostekMood } from './messages';
+import { g, jokeTime, type KostekMood, type Voice } from './messages';
 import { PASS_GRADE, type GradingMode } from './types';
 
 export type KostekReaction = { mood: KostekMood; text: string; durationMs: number };
@@ -15,42 +15,40 @@ export type ScoreEvent = {
   required: boolean;
   itemName: string;
   subjectName: string;
-  userName?: string | null;
+  voice?: Voice;
   /** Czy to wynik poprawki. */
   retake?: boolean;
 };
 
-const named = (text: string, name?: string | null, end = '!') => {
-  const n = name?.trim();
-  return n ? `${text}, ${n}${end}` : `${text}${end}`;
-};
-
-function gradeWord(g: number): string {
-  if (g === 5) return 'Piątka';
-  if (g === 4) return 'Czwórka';
-  if (g === 3) return 'Trójka';
-  if (g === 2) return 'Dwójka';
-  return `Ocena ${formatNumber(g)}`;
+function gradeWord(n: number): string {
+  if (n === 5) return 'Piątka';
+  if (n === 4) return 'Czwórka';
+  if (n === 3) return 'Trójka';
+  if (n === 2) return 'Dwójka';
+  return `Ocena ${formatNumber(n)}`;
 }
 
-/** Reakcja na wpisany wynik albo null, gdy nie ma czego komentować. */
+/** Reakcja na wpisany wynik. */
 export function reactionForScore(e: ScoreEvent): KostekReaction {
+  const v = e.voice;
   const grades = e.mode === 'grades';
   const passed = grades ? e.score >= PASS_GRADE : e.score >= (e.maxPoints * e.passPercent) / 100 - 1e-9;
   const great = grades ? e.score >= 4 : e.maxPoints > 0 && e.score / e.maxPoints >= 0.8;
-  const what = grades ? `${gradeWord(e.score)} z: ${e.itemName}` : `${formatNumber(e.score)}/${formatNumber(e.maxPoints)} pkt z: ${e.itemName}`;
+  const result = grades ? gradeWord(e.score) : `${formatNumber(e.score)}/${formatNumber(e.maxPoints)} pkt`;
+  const what = `${result} – ${e.itemName}, ${e.subjectName}`;
 
   if (!passed) {
-    const comfort = e.required
-      ? 'To trzeba zaliczyć, ale spokojnie – poprawka i dasz radę. Jestem z Tobą.'
-      : 'Zdarza się najlepszym. Następnym razem będzie lepiej, trzymam kciuki!';
-    return { mood: 'sad', text: `${grades ? gradeWord(e.score) : `${formatNumber(e.score)}/${formatNumber(e.maxPoints)} pkt`}… ${comfort}`, durationMs: 6000 };
+    const next = e.required
+      ? 'To musi być zaliczone, więc zaplanuj poprawkę.'
+      : 'Tym razem nie wyszło. Liczy się całość, a ta jest jeszcze w grze.';
+    return { mood: 'warning', text: `${what}. ${next}`, durationMs: 6000 };
   }
   if (e.retake) {
-    return { mood: 'celebrating', text: named(`Poprawka zaliczona! ${what}. Brawo`, e.userName), durationMs: 5000 };
+    return { mood: 'success', text: `Poprawka zaliczona: ${what}. Odhaczam.`, durationMs: 5000 };
   }
   if (great) {
-    return { mood: 'celebrating', text: named(`${what}! Jestem z Ciebie dumny`, e.userName), durationMs: 5000 };
+    const tail = jokeTime(v) ? 'Twardo jak kość udowa.' : `${g(v, 'Zrobiłaś', 'Zrobiłeś')} to porządnie.`;
+    return { mood: 'success', text: `${what}. ${tail}`, durationMs: 5000 };
   }
-  return { mood: 'happy', text: `Zaliczone – ${what}. Tak trzymaj!`, durationMs: 3500 };
+  return { mood: 'success', text: `Zaliczone: ${what}. Odhaczam.`, durationMs: 3500 };
 }

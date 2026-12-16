@@ -112,7 +112,7 @@ describe('magazyn danych', () => {
 
   it('uzupełnia brakujące pola starszych danych', () => {
     const n = normalize({ subjects: [], settings: { userName: 'Ola' } as never });
-    expect(n.settings).toMatchObject({ userName: 'Ola', onboarded: false, lastBackupAt: null });
+    expect(n.settings).toMatchObject({ userName: 'Ola', onboarded: false, lastBackupAt: null, kostekMode: 'full', addressForm: 'f' });
     expect(n.events).toEqual([]);
   });
 

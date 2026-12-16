@@ -14,16 +14,14 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { useAppSettings } from '@/hooks/useAppSettings';
-import { formatDateWithWeekday, todayISO } from '@/lib/dates';
-import { EVENT_TYPES, compareEvents, groupUpcoming, nextTest, reminderSentence, type CalendarEvent } from '@/lib/events';
-import { greet } from '@/lib/messages';
+import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
+import { EVENT_TYPES, compareEvents, groupUpcoming, type CalendarEvent } from '@/lib/events';
+import { KOSTEK_TEXT } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
 
 type Mode = 'upcoming' | 'month';
 
 export function CalendarScreen() {
-  const settings = useAppSettings();
   const { data: events } = useLiveQuery(listEvents);
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const [mode, setMode] = useState<Mode>('upcoming');
@@ -45,15 +43,16 @@ export function CalendarScreen() {
   }, [all]);
   const dayEvents = all.filter((e) => e.date === selected).sort(compareEvents);
 
-  const test = nextTest(all, today);
-  const kostek = test
-    ? { mood: 'happy' as const, text: `${greet(settings?.userName)} ${reminderSentence(test, subjectName(test.subjectId), today)}` }
+  // Kostek odzywa się tylko przy pustym kalendarzu albo gdy w najbliższym tygodniu nic nie ma.
+  const weekEnd = addDays(today, 7);
+  const quietWeek = !all.some((e) => e.date >= today && e.date <= weekEnd);
+  const kostek = !events
+    ? null
     : all.length === 0
-      ? {
-          mood: 'happy' as const,
-          text: 'Wpisz tu kolokwia, wejściówki, egzaminy i zajęcia. Policzę, ile dni zostało do każdego!',
-        }
-      : { mood: 'happy' as const, text: 'W tym tygodniu żadnych sprawdzianów. Dobry moment na naukę „na zapas”!' };
+      ? { mood: 'hello' as const, text: KOSTEK_TEXT.emptyCalendar, essential: true }
+      : quietWeek
+        ? { mood: 'sleep' as const, text: 'W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.', essential: false }
+        : null;
 
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
@@ -67,7 +66,7 @@ export function CalendarScreen() {
         </View>
       }
     >
-      <KostekSays mood={kostek.mood} text={kostek.text} size={84} />
+      {kostek && <KostekSays mood={kostek.mood} text={kostek.text} size={72} essential={kostek.essential} />}
       <SegmentedControl
         value={mode}
         onChange={setMode}
@@ -80,9 +79,9 @@ export function CalendarScreen() {
       {mode === 'upcoming' ? (
         <>
           <Button label="Dodaj wpis" icon="add" onPress={() => router.push('/event/new')} />
-          {sections.length === 0 && (
+          {sections.length === 0 && all.length > 0 && (
             <AppText tone="muted" className="text-center">
-              Nic zaplanowanego. Dodaj pierwszy wpis!
+              Nic zaplanowanego na najbliższe dni.
             </AppText>
           )}
           {sections.map((s, si) => (

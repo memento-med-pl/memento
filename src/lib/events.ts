@@ -172,8 +172,15 @@ export function zPreposition(word: string): 'z' | 'ze' {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** „kolokwium z anatomii” albo „kolokwium: Kolokwium 2”, gdy nazwy przedmiotu nie umiemy odmienić. */
+export function eventPhrase(event: Pick<CalendarEvent, 'type' | 'title'>, subjectName: string | null): string {
+  const noun = EVENT_TYPES[event.type].noun;
+  const gen = subjectName ? subjectGenitive(subjectName) : null;
+  return gen && event.type !== 'other' ? `${noun} ${zPreposition(gen)} ${gen}` : `${noun}: ${event.title}`;
+}
+
 /**
- * Zdanie przypominające o wpisie, np. „Pojutrze kolokwium z anatomii!”.
+ * Zdanie przypominające o wpisie, np. „Pojutrze kolokwium z anatomii.”
  */
 export function reminderSentence(
   event: Pick<CalendarEvent, 'type' | 'title' | 'date'>,
@@ -181,13 +188,9 @@ export function reminderSentence(
   today: string = todayISO(),
 ): string {
   const cd = countdown(event.date, today);
-  const noun = EVENT_TYPES[event.type].noun;
-  const gen = subjectName ? subjectGenitive(subjectName) : null;
-  const what =
-    gen && event.type !== 'other' ? `${noun} ${zPreposition(gen)} ${gen}` : `${noun}: ${event.title}`;
-  if (cd.days === 0) return `${capitalize('dziś')} ${what} – powodzenia!`;
+  const what = eventPhrase(event, subjectName);
+  if (cd.days === 0) return `Dziś ${what}. Powodzenia.`;
   if (cd.days < 0) return `${capitalize(what)} – ${cd.label}.`;
-  if (cd.days <= 2) return `${capitalize(cd.label)} ${what}!`;
   return `${capitalize(cd.label)} ${what}.`;
 }
 

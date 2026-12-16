@@ -1,9 +1,15 @@
-// Kostek + dymek z tekstem. Używany na każdym ekranie, który „prowadzi” użytkownika.
+// Kostek + dymek z tekstem – tylko w kluczowych momentach (powitanie, sukces,
+// ostrzeżenie, przypomnienie, puste ekrany).
+//
+// Ustawienie „Kostek”: full – z dymkami; icon / off – bez dymków. Wtedy komunikat
+// oznaczony jako `essential` (np. pusty ekran) pokazuje się jako zwykły tekst,
+// a reszta znika – ważne liczby i tak są na ekranie.
 
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/AppText';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import type { KostekMood } from '@/lib/messages';
 import { fadeIn } from '@/theme/motion';
 
@@ -15,6 +21,8 @@ export function KostekSays({
   size = 88,
   layout = 'row',
   framing,
+  essential = false,
+  always = false,
 }: {
   mood: KostekMood;
   text: string;
@@ -23,8 +31,21 @@ export function KostekSays({
   layout?: 'row' | 'column';
   /** Domyślnie: popiersie w wierszu, cała postać w kolumnie. */
   framing?: KostekFraming;
+  /** Pokaż tekst nawet bez Kostka (np. pusty ekran). */
+  essential?: boolean;
+  /** Zawsze z Kostkiem, niezależnie od ustawień (ekran powitania). */
+  always?: boolean;
 }) {
+  const settings = useAppSettings();
   const column = layout === 'column';
+  const mode = always ? 'full' : (settings?.kostekMode ?? 'full');
+  if (mode !== 'full') {
+    return essential ? (
+      <AppText tone="muted" className="text-center">
+        {text}
+      </AppText>
+    ) : null;
+  }
   return (
     <View className={column ? 'items-center gap-3' : 'flex-row items-end gap-2'}>
       <Kostek mood={mood} size={size} framing={framing ?? (column ? 'full' : 'bust')} />

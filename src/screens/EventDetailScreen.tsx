@@ -37,20 +37,16 @@ export function EventDetailScreen({ id }: { id: number }) {
   const assessment = subject?.assessments.find((a) => a.id === event.assessmentId) ?? null;
   const cd = countdown(event.date);
 
-  let mood: KostekMood = 'happy';
-  let text = reminderSentence(event, subject?.name ?? null);
-  if (cd.days < 0) {
-    if (assessment && assessment.score === null) {
-      text = `${text} Jak poszło? Wpisz wynik poniżej, a wszystko przeliczę.`;
-    } else if (assessment?.score != null) {
-      mood = 'celebrating';
-      text = `${text} Wynik wpisany – brawo!`;
-    }
-  } else if (t.isTest && cd.days <= 1) {
-    mood = 'concerned';
-    text = `${text} Krótka powtórka i spać o rozsądnej porze!`;
-  } else if (t.isTest) {
-    text = `${text} Masz czas, żeby spokojnie się przygotować.`;
+  // Kostek tylko przy zbliżającym się sprawdzianie albo gdy po nim brakuje wyniku.
+  let kostek: { mood: KostekMood; text: string } | null = null;
+  if (cd.days < 0 && assessment && assessment.score === null) {
+    kostek = { mood: 'hello', text: 'Jak poszło? Wpisz wynik poniżej, a ja przeliczę resztę.' };
+  } else if (t.isTest && cd.days >= 0 && cd.days <= 7) {
+    const base = reminderSentence(event, subject?.name ?? null);
+    kostek = {
+      mood: 'study',
+      text: cd.days === 0 ? base : cd.days === 1 ? `${base} Powtórka dziś wieczorem?` : `${base} Dobry moment, żeby zacząć.`,
+    };
   }
 
   const headline =
@@ -92,7 +88,7 @@ export function EventDetailScreen({ id }: { id: number }) {
         </View>
       </Card>
 
-      <KostekSays mood={mood} text={text} size={76} />
+      {kostek && <KostekSays mood={kostek.mood} text={kostek.text} size={64} />}
 
       <Card className="gap-3">
         <InfoRow icon="calendar-outline" text={`${formatDateWithWeekday(event.date)}${event.time ? `, ${event.time}` : ''}`} />

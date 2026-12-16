@@ -21,3 +21,27 @@ describe('expandComponents', () => {
     ).toBe(110);
   });
 });
+
+import { scoreKinds } from '../components';
+
+describe('rodzaje zaliczeń w szybkim dodawaniu', () => {
+  it('najpierw te z przedmiotu, potem typowe, na końcu Inne', () => {
+    const kinds = scoreKinds([
+      { category: 'Kolokwia', maxPoints: 20 },
+      { category: 'Odpowiedzi ustne', maxPoints: 3 },
+      { category: 'Kolokwia', maxPoints: 20 },
+    ]);
+    expect(kinds.map((k) => k.category)).toEqual([
+      'Kolokwia',
+      'Odpowiedzi ustne',
+      'Wejściówki',
+      'Sprawozdania',
+      'Aktywność',
+      'Egzamin',
+      'Inne',
+    ]);
+    expect(kinds[0]).toEqual({ category: 'Kolokwia', itemName: 'Kolokwium', defaultMax: 20 });
+    expect(kinds[1].itemName).toBe('Odpowiedzi ustne');
+  });
+});
+

@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -18,7 +17,6 @@ import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextField } from '@/components/ui/TextField';
 import { createSubject, listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { useAppSettings } from '@/hooks/useAppSettings';
 import { formatNumber } from '@/lib/calc';
 import {
   COMPONENT_PRESETS,
@@ -28,7 +26,6 @@ import {
   expandComponents,
   type PointComponent,
 } from '@/lib/components';
-import type { KostekMood } from '@/lib/messages';
 import { countPl } from '@/lib/plural';
 import { MAX_GRADE, PASS_GRADE, type GradingMode } from '@/lib/types';
 import { useColors } from '@/theme/colors';
@@ -38,7 +35,6 @@ const STEPS = ['name', 'limit', 'threshold', 'points', 'summary'] as const;
 type Step = (typeof STEPS)[number];
 
 export function SubjectWizardScreen() {
-  const settings = useAppSettings();
   const colors = useColors();
   const { data: existing } = useLiveQuery(listSubjectsWithData);
 
@@ -54,7 +50,6 @@ export function SubjectWizardScreen() {
 
   const step: Step = STEPS[stepIndex];
   const subject = name.trim();
-  const userName = settings?.userName?.trim();
   const total = componentTotal(components);
   const threshold = Math.round(((total * passPercent) / 100) * 100) / 100;
   const grades = gradingMode === 'grades';
@@ -96,12 +91,11 @@ export function SubjectWizardScreen() {
     }
   }
 
-  // ---- Co mówi Kostek na każdym kroku ----
-  let mood: KostekMood = 'happy';
+  // ---- Podpowiedź na każdym kroku ----
   let text = '';
   switch (step) {
     case 'name':
-      text = `${userName ? `${userName}, jaki` : 'Jaki'} przedmiot dodajemy? Wpisz dowolną nazwę albo wybierz z podpowiedzi.`;
+      text = 'Jaki przedmiot dodajemy? Wpisz dowolną nazwę albo wybierz z podpowiedzi.';
       break;
     case 'limit':
       text = `Ile nieobecności można mieć na zajęciach z przedmiotu ${subject}? Zwykle jest to w regulaminie.`;
@@ -125,8 +119,7 @@ export function SubjectWizardScreen() {
       }
       break;
     case 'summary':
-      mood = 'celebrating';
-      text = 'Gotowe! Sprawdź, czy wszystko się zgadza, i zapisz.';
+      text = 'Gotowe. Sprawdź, czy wszystko się zgadza, i zapisz.';
       break;
   }
 
@@ -161,7 +154,7 @@ export function SubjectWizardScreen() {
         )
       }
     >
-      <KostekSays mood={mood} text={text} size={88} />
+      <AppText variant="heading">{text}</AppText>
 
       <Animated.View key={step} entering={enterUp(1)} className="gap-4">
         {step === 'name' && (

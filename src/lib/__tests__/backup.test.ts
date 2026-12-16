@@ -1,4 +1,4 @@
-import { backupFileName, lastBackupLabel, makeBackup, parseBackup, shouldRemindBackup, snoozeUntil } from '../backup';
+import { backupFileName, lastBackupLabel, makeBackup, parseBackup } from '../backup';
 
 const data = { settings: { userName: 'Ola' }, subjects: [{ id: 1 }], absences: [], assessments: [], events: [{ id: 2 }, { id: 3 }] };
 const NOW = new Date(2026, 11, 15, 12, 0);
@@ -32,23 +32,7 @@ describe('kopia zapasowa', () => {
   });
 });
 
-describe('przypomnienie o kopii raz w tygodniu', () => {
-  const base = { hasData: true, snoozedUntil: null, now: NOW };
-  it('przypomina, gdy kopii nie było', () => {
-    expect(shouldRemindBackup({ ...base, lastBackupAt: null })).toBe(true);
-  });
-  it('nie przypomina bez danych', () => {
-    expect(shouldRemindBackup({ ...base, hasData: false, lastBackupAt: null })).toBe(false);
-  });
-  it('przypomina po 7 dniach, nie wcześniej', () => {
-    expect(shouldRemindBackup({ ...base, lastBackupAt: new Date(2026, 11, 9, 20).toISOString() })).toBe(false);
-    expect(shouldRemindBackup({ ...base, lastBackupAt: new Date(2026, 11, 8, 9).toISOString() })).toBe(true);
-  });
-  it('„Przypomnij za tydzień” wycisza na 7 dni', () => {
-    const until = snoozeUntil(NOW);
-    expect(shouldRemindBackup({ ...base, lastBackupAt: null, snoozedUntil: until })).toBe(false);
-    expect(shouldRemindBackup({ ...base, lastBackupAt: null, snoozedUntil: until, now: new Date(2026, 11, 22, 13) })).toBe(true);
-  });
+describe('ostatnia kopia', () => {
   it('opis ostatniej kopii', () => {
     expect(lastBackupLabel(null, NOW)).toBe('jeszcze nigdy');
     expect(lastBackupLabel(new Date(2026, 11, 3, 10).toISOString(), NOW)).toBe('3 grudnia (12 dni temu)');

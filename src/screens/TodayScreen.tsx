@@ -1,5 +1,5 @@
 // Ekran „Dziś”: wszystko na jeden rzut oka rano – co dziś, co jutro,
-// najbliższy sprawdzian z odliczaniem, sprawy do załatwienia i odznaki.
+// najbliższy sprawdzian z odliczaniem i sprawy do załatwienia.
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CountdownBadge, EventRow } from '@/components/calendar/EventRow';
+import { Kostek } from '@/components/kostek/Kostek';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -16,6 +17,7 @@ import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useVoice } from '@/hooks/useVoice';
 import { summarizeSubject } from '@/lib/calc';
 import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
@@ -25,6 +27,7 @@ import { useColors } from '@/theme/colors';
 export function TodayScreen() {
   const c = useColors();
   const settings = useAppSettings();
+  const voice = useVoice();
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const { data: events } = useLiveQuery(listEvents);
 
@@ -36,20 +39,30 @@ export function TodayScreen() {
   const test = nextTest(all, today);
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
 
-  const todo = useMemo(
+  const summaries = useMemo(
     () =>
-      todoItems(
-        (subjects ?? []).map((s) => ({
-          id: s.id,
-          name: s.name,
-          assessments: s.assessments,
-          summary: summarizeSubject(s, s.absences, s.assessments),
-        })),
-      ),
+      (subjects ?? []).map((s) => ({
+        id: s.id,
+        name: s.name,
+        assessments: s.assessments,
+        summary: summarizeSubject(s, s.absences, s.assessments),
+      })),
     [subjects],
   );
+  const todo = useMemo(() => todoItems(summaries), [summaries]);
 
-  const line = todayLine({ hour: new Date().getHours(), name: settings?.userName, today: todays, tomorrow: tomorrows, todo });
+  // najbliższy sprawdzian w ogóle (do „Spokój w kalendarzu. Najbliższy termin: …”)
+  const anyNext = nextTest(all, today, 120);
+  const line = todayLine({
+    hour: new Date().getHours(),
+    voice,
+    today: todays,
+    tomorrow: tomorrows,
+    todo,
+    next: anyNext ? { event: anyNext, subjectName: subjectName(anyNext.subjectId), days: countdown(anyNext.date, today).days } : null,
+    subjectName,
+    subjects: { count: summaries.length, allPassed: summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok') },
+  });
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
   return (
@@ -64,7 +77,9 @@ export function TodayScreen() {
               {formatDateWithWeekday(today)}
             </AppText>
           </View>
-          <View className="flex-row">
+          <View className="flex-row items-center">
+            {/* tryb „sama ikona”: Kostek bez dymków, tylko z miną */}
+            {settings?.kostekMode === 'icon' && <Kostek mood={line.mood} size={40} framing="bust" />}
             <IconButton icon="settings-outline" label="Ustawienia" tone="muted" onPress={() => router.push('/settings')} />
           </View>
         </View>

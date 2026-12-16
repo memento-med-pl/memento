@@ -71,7 +71,7 @@ describe('musi być zaliczone', () => {
     expect(s.scoreStatus).toBe('ok');
     expect(s.required.failed).toEqual(['Kolokwium 2']);
     expect(s.level).toBe('danger');
-    expect(subjectLine('Anatomia', s).text).toContain('Kolokwium 2 – do poprawy');
+    expect(subjectLine('Anatomia', s)?.text).toContain('Kolokwium 2 do poprawy – musi być zaliczone.');
   });
 
   it('nie zaliczone do końca, dopóki obowiązkowe się nie odbyło', () => {
@@ -84,7 +84,8 @@ describe('musi być zaliczone', () => {
     expect(s.grades.status).toBe('passed');
     expect(s.scoreStatus).toBe('ok');
     expect(s.level).toBe('ok');
-    expect(subjectLine('Łacina', s, 'Ola').text).toBe('Wyniki są dobre, Ola! Zostało jeszcze do zaliczenia: Egzamin.');
+    // zwyczajny stan – Kostek milczy, obowiązkowe widać w podsumowaniu
+    expect(subjectLine('Łacina', s)).toBeNull();
   });
 
   it('wszystko zaliczone = świętujemy', () => {
@@ -93,7 +94,7 @@ describe('musi być zaliczone', () => {
       g(3, { required: true, name: 'Egzamin' }),
     ]);
     expect(s.scoreStatus).toBe('passed');
-    expect(subjectLine('Łacina', s).text).toBe('Łacina: średnia zaliczona! Brawo!');
+    expect(subjectLine('Łacina', s, { seed: 1 })).toEqual({ mood: 'success', text: 'Łacina: wyniki zaliczone. Odhaczam.' });
   });
 
   it('kilka do poprawy', () => {
@@ -107,19 +108,22 @@ describe('musi być zaliczone', () => {
 describe('Kostek o ocenach', () => {
   it('mówi, jakiej średniej trzeba', () => {
     expect(gradesSentence(summarizeGrades([g(4), g(3), g(), g()], 3))).toBe(
-      'Średnia 3,5. Żeby mieć 3, potrzeba średnio 2,5 z 2 pozostałych ocen.',
+      'Średnia 3,5. Z 2 pozostałych ocen wystarczą trójki.',
     );
     expect(gradesSentence(summarizeGrades([g(3), g(3), g()], 3.5))).toBe(
-      'Średnia 3. Żeby mieć 3,5, potrzeba średnio 4,5 z 1 pozostałej oceny.',
+      'Średnia 3. Z ostatniej oceny potrzeba co najmniej 4,5.',
     );
     expect(gradesSentence(summarizeGrades([g(), g()], 3))).toBe(
-      'Żeby mieć średnią 3, potrzeba średnio 3 z 2 ocen.',
+      'Z 2 pozostałych ocen wystarczą trójki.',
+    );
+    expect(gradesSentence(summarizeGrades([g(3), g(3), g(), g()], 4))).toBe(
+      'Średnia 3. Z 2 pozostałych ocen potrzeba śr. 5 (np. same piątki).',
     );
   });
 
   it('gdy się nie da', () => {
     expect(gradesSentence(summarizeGrades([g(2), g(3)], 3))).toBe(
-      'Średnia 2,5, a do zaliczenia trzeba 3. Warto zapytać o poprawę.',
+      'Średnia 2,5, a potrzeba 3. Trzeba zapytać o poprawę.',
     );
   });
 });

@@ -1,81 +1,130 @@
-// Co mówi Kostek. Krótko, ciepło, konkretnie – i bez form zależnych od płci
-// (unikamy „zrobiłeś/zrobiłaś”), żeby pasowało do każdego.
+// Co mówi Kostek. Kostek to kolega z roku: ciepło, konkretnie, krótko (1–2 zdania),
+// czasem z suchym, anatomicznym żartem. Najpierw konkret (liczby, przedmiot, termin),
+// potem ewentualnie żart. Przy ostrzeżeniach bez żartów.
 
 import {
   formatNumber,
   levelRank,
   pointsLevel,
-  urgencyScore,
   type AbsenceSummary,
   type GradesSummary,
   type PointsSummary,
   type RequiredSummary,
   type SubjectSummary,
 } from './calc';
-import { countPl } from './plural';
-import type { Level } from './types';
+import { countPl, pluralPl } from './plural';
+import { PASS_GRADE, type Level } from './types';
 
-export type KostekMood = 'happy' | 'worried' | 'concerned' | 'celebrating' | 'sad';
+/**
+ * Nastroje Kostka:
+ * hello – powitanie, success – zaliczone, warning – uwaga,
+ * study – nauka (zbliża się sprawdzian), sleep – spokój, brak terminów.
+ */
+export type KostekMood = 'hello' | 'success' | 'warning' | 'study' | 'sleep';
 
 export type KostekLine = { mood: KostekMood; text: string };
 
-/** „Hej, Ola!” albo „Hej!” gdy brak imienia. */
-export function greet(name?: string | null): string {
-  const n = name?.trim();
-  return n ? `Hej, ${n}!` : 'Hej!';
+/** Forma, w jakiej Kostek się zwraca: żeńska albo męska. */
+export type AddressForm = 'f' | 'm';
+
+/** Jak Kostek mówi do użytkownika. `seed` decyduje, czy tym razem żartuje. */
+export type Voice = { name?: string | null; form?: AddressForm; seed?: number };
+
+/** Forma zależna od płci: g(v, 'zaliczyłaś', 'zaliczyłeś'). Domyślnie żeńska. */
+export function g(v: Voice | undefined, feminine: string, masculine: string): string {
+  return v?.form === 'm' ? masculine : feminine;
 }
 
-/** Dokleja imię na końcu zdania: „Tak trzymaj, Ola!” */
-function withName(sentence: string, name?: string | null, end = '!'): string {
-  const n = name?.trim();
-  return n ? `${sentence}, ${n}${end}` : `${sentence}${end}`;
+/** Żart najwyżej co trzeci raz – żeby się nie przejadł. */
+export function jokeTime(v: Voice | undefined, every = 3): boolean {
+  return (v?.seed ?? 1) % every === 0;
+}
+
+/** Numer dnia – zmienia żarty i warianty raz na dobę. */
+export function daySeed(now: Date = new Date()): number {
+  return Math.floor(now.getTime() / 86_400_000);
+}
+
+/** Wybór wariantu tekstu zależny od `seed`. */
+export function pick<T>(v: Voice | undefined, options: T[]): T {
+  return options[Math.abs(v?.seed ?? 0) % options.length];
 }
 
 export function moodForLevel(level: Level): KostekMood {
-  if (level === 'danger') return 'worried';
-  if (level === 'warning') return 'concerned';
-  return 'happy';
+  return level === 'ok' ? 'hello' : 'warning';
 }
 
-/** Zdanie o punktach – np. „Brakuje 12 pkt z 40 możliwych, czyli średnio 30% z każdego kolejnego zaliczenia.” */
+/** „A, B i C” */
+export function joinPl(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
+}
+
+// ---------- Oceny 2–5 ----------
+
+const SAME: Record<string, string> = { '3': 'trójki', '3.5': '3,5', '4': 'czwórki', '4.5': '4,5', '5': 'piątki' };
+
+/**
+ * Czego trzeba z pozostałych ocen – po ludzku. 2 to niezaliczenie, więc nie mówimy
+ * „potrzeba średnio 2,25”, tylko „wystarczą trójki”.
+ */
+export function neededGradeLabel(neededAverage: number, short = false): string {
+  if (neededAverage <= PASS_GRADE) return 'wystarczą trójki';
+  const need = formatNumber(Math.ceil(neededAverage * 100) / 100);
+  if (short) return `potrzeba śr. ${need}`;
+  const step = [3.5, 4, 4.5, 5].find((x) => neededAverage <= x + 1e-9);
+  return step ? `potrzeba śr. ${need} (np. same ${SAME[String(step)]})` : `potrzeba śr. ${need}`;
+}
+
+// ---------- Zdania o wynikach ----------
+
+/** Zdanie o punktach – np. „Masz 35 z 66 potrzebnych pkt. Brakuje 31, w grze jeszcze 60.” */
 export function pointsSentence(p: PointsSummary): string {
+  const e = formatNumber(p.earned);
+  const t = formatNumber(p.threshold);
   switch (p.status) {
     case 'none':
-      return 'Nie ma jeszcze żadnych zaliczeń punktowych.';
+      return 'Nie ma jeszcze żadnych wyników.';
     case 'passed':
-      return `Punkty zaliczone: ${formatNumber(p.earned)} z ${formatNumber(p.threshold)} potrzebnych.`;
+      return `Punkty zaliczone: ${e} z ${t} potrzebnych.`;
     case 'impossible':
-      return `Brakuje ${formatNumber(p.missing)} pkt, a do zdobycia zostało tylko ${formatNumber(
-        p.remaining,
-      )}. Z samych punktów się nie da – warto zapytać o poprawę.`;
-    default:
-      return `Brakuje ${formatNumber(p.missing)} pkt z ${formatNumber(
-        p.remaining,
-      )} możliwych, czyli średnio ${formatNumber(Math.ceil(p.neededPercent ?? 0))}% z każdego kolejnego zaliczenia.`;
+      return `Brakuje ${formatNumber(p.missing)} pkt, a w grze zostało tylko ${formatNumber(p.remaining)}. Trzeba zapytać o poprawę.`;
+    default: {
+      const left = countPl(p.pendingCount, 'zaliczenie', 'zaliczenia', 'zaliczeń');
+      return `Brakuje ${formatNumber(p.missing)} pkt, a ${pluralPl(p.pendingCount, 'zostało', 'zostały', 'zostało')} ${left}. To średnio ${formatNumber(
+        Math.ceil(p.neededPercent ?? 0),
+      )}% z każdego.`;
+    }
   }
 }
 
-/** Zdanie o średniej ocen – np. „Średnia 3,5. Żeby mieć 3, potrzeba średnio 2,75 z 2 pozostałych ocen.” */
-export function gradesSentence(g: GradesSummary): string {
-  const avg = g.average !== null ? `Średnia ${formatNumber(g.average)}` : null;
-  const target = formatNumber(g.target);
-  switch (g.status) {
+/** Zdanie o średniej ocen – np. „Średnia 3,75. Z 2 pozostałych ocen wystarczą trójki.” */
+export function gradesSentence(gs: GradesSummary): string {
+  const avg = gs.average !== null ? `Średnia ${formatNumber(gs.average)}` : null;
+  const target = formatNumber(gs.target);
+  switch (gs.status) {
     case 'none':
       return 'Nie ma jeszcze żadnych ocen.';
     case 'passed':
-      return g.pendingCount === 0
-        ? `${avg} – średnia zaliczona!`
-        : `${avg} – nawet najgorszy scenariusz nie zejdzie poniżej ${target}.`;
+      return gs.pendingCount === 0
+        ? `${avg} – średnia zaliczona.`
+        : `${avg}. Nawet przy najgorszych ocenach nie spadnie poniżej ${target}.`;
     case 'impossible':
-      return g.pendingCount === 0
-        ? `${avg}, a do zaliczenia trzeba ${target}. Warto zapytać o poprawę.`
-        : `${avg}, a nawet same piątki z pozostałych nie dadzą ${target}. Warto zapytać o poprawę.`;
+      return gs.pendingCount === 0
+        ? `${avg}, a potrzeba ${target}. Trzeba zapytać o poprawę.`
+        : `${avg}, a nawet same piątki nie dadzą ${target}. Trzeba zapytać o poprawę.`;
     default: {
-      const left = countPl(g.pendingCount, 'pozostałej oceny', 'pozostałych ocen', 'pozostałych ocen');
-      const need = formatNumber(Math.ceil((g.neededAverage ?? 0) * 100) / 100);
-      return avg
-        ? `${avg}. Żeby mieć ${target}, potrzeba średnio ${need} z ${left}.`
-        : `Żeby mieć średnią ${target}, potrzeba średnio ${need} z ${countPl(g.pendingCount, 'oceny', 'ocen', 'ocen')}.`;
+      const head = avg ? `${avg}. ` : '';
+      const needed = gs.neededAverage ?? 0;
+      if (gs.pendingCount === 1) {
+        // jedna ocena – mówimy wprost, jaka
+        const min = [3, 3.5, 4, 4.5, 5].find((x) => needed <= x + 1e-9) ?? 5;
+        return min === PASS_GRADE
+          ? `${head}Z ostatniej oceny wystarczy trójka.`
+          : `${head}Z ostatniej oceny potrzeba co najmniej ${formatNumber(min)}.`;
+      }
+      const left = countPl(gs.pendingCount, 'pozostałej oceny', 'pozostałych ocen', 'pozostałych ocen');
+      return `${head}Z ${left} ${neededGradeLabel(needed)}.`;
     }
   }
 }
@@ -90,24 +139,18 @@ export function requiredSentence(r: RequiredSummary): string | null {
   if (r.failed.length === 0) return null;
   const list = joinPl(r.failed);
   return r.failed.length === 1
-    ? `${list} – do poprawy, musi być zaliczone.`
+    ? `${list} do poprawy – musi być zaliczone.`
     : `Do poprawy: ${list} – muszą być zaliczone.`;
-}
-
-/** „A, B i C” */
-function joinPl(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
 }
 
 /** Zdanie o nieobecnościach albo null, gdy nie ma o czym mówić. */
 export function absenceSentence(a: AbsenceSummary): string | null {
   if (a.count > a.limit) {
-    return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}. Najlepiej porozmawiać z prowadzącym.`;
+    return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}. Trzeba porozmawiać z prowadzącym.`;
   }
   if (a.count > 0 && a.count >= a.limit) {
-    const extra = a.notMadeUp > 0 ? ` Do odrobienia: ${a.notMadeUp}.` : '';
-    return `Cały limit nieobecności wykorzystany (${a.count} z ${a.limit}).${extra}`;
+    const extra = a.notMadeUp > 0 ? `, do odrobienia: ${a.notMadeUp}` : '';
+    return `Limit nieobecności wykorzystany (${a.count} z ${a.limit})${extra}. Sprawdź zasady odrabiania.`;
   }
   if (a.notMadeUp > 0) {
     return `Do odrobienia: ${countPl(a.notMadeUp, 'nieobecność', 'nieobecności', 'nieobecności')}.`;
@@ -115,73 +158,25 @@ export function absenceSentence(a: AbsenceSummary): string | null {
   return null;
 }
 
-/** Komentarz Kostka do jednego przedmiotu (ekran szczegółów). */
-export function subjectLine(
-  subjectName: string,
-  s: SubjectSummary,
-  name?: string | null,
-): KostekLine {
-  const abs = absenceSentence(s.absences);
-  const pts = scoreSentence(s);
-  const req = requiredSentence(s.required);
-  const what = s.mode === 'grades' ? 'średnia zaliczona' : 'punkty zaliczone';
-
+/**
+ * Komentarz Kostka na ekranie przedmiotu – tylko w ważnych momentach:
+ * sukces (zaliczone) albo ostrzeżenie. Gdy wszystko idzie zwyczajnie – null (Kostek milczy).
+ */
+export function subjectLine(subjectName: string, s: SubjectSummary, v?: Voice): KostekLine | null {
   if (s.level === 'ok') {
-    if (s.scoreStatus === 'passed') {
-      return { mood: 'celebrating', text: withName(`${subjectName}: ${what}! Brawo`, name) };
-    }
-    const base = s.mode === 'grades' ? s.grades.status : s.points.status;
-    if (base === 'passed' && s.required.pending.length > 0) {
-      const left = joinPl(s.required.pending);
-      return {
-        mood: 'happy',
-        text: `${withName('Wyniki są dobre', name)} Zostało jeszcze do zaliczenia: ${left}.`,
-      };
-    }
-    const tail = base === 'none' ? '' : ` ${pts}`;
-    return { mood: 'happy', text: `${withName('Spokojnie, idzie dobrze', name)}${tail}` };
+    if (s.scoreStatus !== 'passed') return null;
+    const joke = jokeTime(v) ? ' Szkielet w pełni złożony.' : '';
+    return { mood: 'success', text: `${subjectName}: wyniki zaliczone. Odhaczam.${joke}` };
   }
 
-  // Najpierw mówimy o tym, co jest gorsze.
+  // Najpierw to, co poważniejsze. Przy ostrzeżeniach – same konkrety.
   const ptsLevel = pointsLevel(s.scoreStatus);
-  const ptsPart = ptsLevel !== 'ok' ? pts : null;
-  const absPart = s.absences.level !== 'ok' ? abs : null;
-  const parts =
-    levelRank(s.absences.level) > levelRank(ptsLevel) ? [absPart, ptsPart] : [ptsPart, absPart];
-  return { mood: moodForLevel(s.level), text: [req, ...parts].filter(Boolean).join(' ') };
-}
-
-/** Komentarz Kostka na ekranie głównym – o najpilniejszej sprawie. */
-export function homeLine(
-  subjects: { name: string; summary: SubjectSummary }[],
-  name?: string | null,
-): KostekLine {
-  if (subjects.length === 0) {
-    return {
-      mood: 'happy',
-      text: `${greet(name)} Dodajmy pierwszy przedmiot – przeprowadzę Cię krok po kroku.`,
-    };
-  }
-
-  const sorted = [...subjects].sort((a, b) => urgencyScore(b.summary) - urgencyScore(a.summary));
-  const top = sorted[0];
-
-  if (top.summary.level === 'ok') {
-    const allPassed = subjects.every((s) => s.summary.scoreStatus === 'passed');
-    if (allPassed) {
-      return { mood: 'celebrating', text: withName('Wszystko zaliczone! Jestem z Ciebie dumny', name) };
-    }
-    return { mood: 'happy', text: `${greet(name)} Wszystko pod kontrolą. Tak trzymaj!` };
-  }
-
-  const detail = subjectLine(top.name, top.summary, name).text;
-  const others = sorted.filter((s) => s !== top && s.summary.level !== 'ok').length;
-  const more =
-    others > 0 ? ` (I jeszcze ${countPl(others, 'przedmiot', 'przedmioty', 'przedmiotów')} do pilnowania.)` : '';
-  return {
-    mood: moodForLevel(top.summary.level),
-    text: `${greet(name)} ${top.name} wymaga uwagi. ${detail}${more}`,
-  };
+  const ptsPart = ptsLevel !== 'ok' ? scoreSentence(s) : null;
+  const absPart = s.absences.level !== 'ok' ? absenceSentence(s.absences) : null;
+  const parts = levelRank(s.absences.level) > levelRank(ptsLevel) ? [absPart, ptsPart] : [ptsPart, absPart];
+  // Tylko najważniejsza sprawa – reszta jest w podsumowaniu pod spodem (max 2 zdania).
+  const text = [requiredSentence(s.required), ...parts].find(Boolean) ?? '';
+  return { mood: 'warning', text };
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -190,23 +185,14 @@ export const LEVEL_LABEL: Record<Level, string> = {
   danger: 'zagrożony',
 };
 
-/**
- * Ekran główny z przypomnieniem o najbliższym sprawdzianie
- * (np. „Pojutrze kolokwium z anatomii!”). Przypomnienie na 0–2 dni idzie na początek,
- * dalsze – na koniec.
- */
-export function homeLineWithReminder(
-  subjects: { name: string; summary: SubjectSummary }[],
-  name: string | null | undefined,
-  reminder: { text: string; days: number } | null,
-): KostekLine {
-  const base = homeLine(subjects, name);
-  if (!reminder) return base;
-  const hello = greet(name);
-  const rest = base.text.startsWith(hello) ? base.text.slice(hello.length).trim() : base.text;
-  const calm = subjects.length > 0 && rest === 'Wszystko pod kontrolą. Tak trzymaj!';
-  if (reminder.days <= 2) {
-    return { mood: base.mood, text: calm || subjects.length === 0 ? `${hello} ${reminder.text}` : `${hello} ${reminder.text} ${rest}` };
-  }
-  return { mood: base.mood, text: `${hello} ${rest} ${reminder.text}`.replace(/\s+/g, ' ') };
-}
+// ---------- Teksty stałe ----------
+
+export const KOSTEK_TEXT = {
+  welcome: (v?: Voice) =>
+    `Cześć, jestem Kostek. Pilnuję punktów, nieobecności i terminów, żebyś Ty nie ${g(v, 'musiała', 'musiał')}.`,
+  welcomeNamed: (name: string) => `Miło Cię poznać, ${name}. Sprawdźmy, jak stoisz z zaliczeniami.`,
+  install: 'Cześć. Dodaj mnie do ekranu początkowego – wtedy działam jak zwykła aplikacja, także bez internetu.',
+  noSubjects: 'Nie ma jeszcze żadnych przedmiotów. Dodaj pierwszy, a ja zajmę się liczeniem.',
+  noAbsences: 'Brak nieobecności. Tak trzymaj.',
+  emptyCalendar: 'Kalendarz pusty. Dodaj pierwsze kolokwium albo egzamin, a przypomnę Ci o nich.',
+};
