@@ -95,6 +95,8 @@ export async function loadSampleData(): Promise<void> {
           maxPoints: a.maxPoints,
           score: s.scores[a.category]?.[i] ?? null,
           required: a.required ?? false,
+          // Anatomia, Kolokwium 1: pierwsze podejście 10/20, poprawka 14/20
+          previousScores: s.name === 'Anatomia' && a.name === 'Kolokwium 1' ? [10] : [],
           position: a.position,
         });
       }

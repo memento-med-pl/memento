@@ -20,7 +20,7 @@ export function ScreenHeader({
       <IconButton
         icon={backIcon}
         label={backIcon === 'close' ? 'Zamknij' : 'Wstecz'}
-        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/home')))}
+        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/today')))}
       />
       <AppText variant="heading" numberOfLines={1} className="flex-1" accessibilityRole="header">
         {title ?? ''}

@@ -52,7 +52,7 @@ export async function createSubject(input: NewSubject): Promise<number> {
       createdAt: new Date().toISOString(),
     });
     for (const a of input.assessments) {
-      d.assessments.push({ id: nextId(d), subjectId: id, category: a.category, name: a.name, maxPoints: a.maxPoints, score: null, required: a.required ?? false, position: a.position });
+      d.assessments.push({ id: nextId(d), subjectId: id, category: a.category, name: a.name, maxPoints: a.maxPoints, score: null, required: a.required ?? false, previousScores: [], position: a.position });
     }
     return id;
   });
@@ -139,6 +139,7 @@ export async function addAssessment(
       maxPoints: input.maxPoints,
       score: null,
       required: input.required ?? false,
+      previousScores: [],
       position: positions.length ? Math.max(...positions) + 1 : 0,
     });
     return id;
@@ -149,6 +150,29 @@ export async function setAssessmentScore(id: number, score: number | null): Prom
   await mutate((d) => {
     const a = d.assessments.find((x) => x.id === id);
     if (a) a.score = score;
+  });
+}
+
+/**
+ * Poprawka: obecny wynik trafia do historii, pole wyniku się czyści
+ * i czeka na wynik poprawy. Liczy się najlepsze podejście.
+ */
+export async function addRetake(id: number): Promise<void> {
+  await mutate((d) => {
+    const a = d.assessments.find((x) => x.id === id);
+    if (!a || a.score === null) return;
+    a.previousScores = [...(a.previousScores ?? []), a.score];
+    a.score = null;
+  });
+}
+
+/** Cofa ostatnią poprawkę bez wyniku (przywraca poprzedni wynik). */
+export async function undoRetake(id: number): Promise<void> {
+  await mutate((d) => {
+    const a = d.assessments.find((x) => x.id === id);
+    if (!a || a.score !== null || !a.previousScores?.length) return;
+    a.score = a.previousScores[a.previousScores.length - 1];
+    a.previousScores = a.previousScores.slice(0, -1);
   });
 }
 

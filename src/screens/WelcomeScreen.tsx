@@ -27,7 +27,7 @@ export function WelcomeScreen() {
       await updateSettings({ userName: trimmed });
       if (withSample) await loadSampleData();
       await updateSettings({ onboarded: true });
-      router.replace('/home');
+      router.replace('/today');
       // Bez przykładu od razu prowadzimy do dodania pierwszego przedmiotu.
       if (!withSample) router.push('/subject/new');
     } finally {

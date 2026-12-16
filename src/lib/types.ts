@@ -35,6 +35,8 @@ export type Assessment = {
   score: number | null;
   /** Musi być zaliczone, żeby zaliczyć przedmiot. */
   required: boolean;
+  /** Wcześniejsze podejścia (przed poprawkami), od najstarszego. Liczy się najlepszy wynik. */
+  previousScores: number[];
   position: number;
 };
 

@@ -36,7 +36,7 @@ export function InstallScreen() {
   async function done() {
     await updateSettings({ installHintSeen: true });
     if (router.canGoBack()) router.back();
-    else router.replace(settings?.onboarded ? '/home' : '/welcome');
+    else router.replace(settings?.onboarded ? '/today' : '/welcome');
   }
 
   return (

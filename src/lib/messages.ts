@@ -15,7 +15,7 @@ import {
 import { countPl } from './plural';
 import type { Level } from './types';
 
-export type KostekMood = 'happy' | 'worried' | 'concerned' | 'celebrating';
+export type KostekMood = 'happy' | 'worried' | 'concerned' | 'celebrating' | 'sad';
 
 export type KostekLine = { mood: KostekMood; text: string };
 

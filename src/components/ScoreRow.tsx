@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { setAssessmentRequired, setAssessmentScore } from '@/db/subjects';
-import { formatNumber, itemPassed, itemThreshold, parseGrade, parseScore } from '@/lib/calc';
+import { addRetake, setAssessmentRequired, undoRetake } from '@/db/subjects';
+import { formatNumber, itemPassed, itemThreshold, parseGrade, parseScore, retakePending } from '@/lib/calc';
 import { countdown } from '@/lib/events';
 import type { Assessment, GradingMode } from '@/lib/types';
+import { recordScore } from '@/services/scoring';
 import { useColors } from '@/theme/colors';
 import { FONT } from '@/theme/fonts';
 
@@ -22,6 +23,7 @@ export function ScoreRow({
   assessment: a,
   mode = 'points',
   passPercent = 60,
+  subjectName = '',
   onDelete,
   eventDate,
   onPressDate,
@@ -29,6 +31,7 @@ export function ScoreRow({
   assessment: Assessment;
   mode?: GradingMode;
   passPercent?: number;
+  subjectName?: string;
   onDelete?: () => void;
   eventDate?: string | null;
   onPressDate?: () => void;
@@ -55,7 +58,7 @@ export function ScoreRow({
       return;
     }
     setError(null);
-    if (parsed !== a.score) setAssessmentScore(a.id, parsed);
+    if (parsed !== a.score) recordScore(a, { name: subjectName, gradingMode: mode, passPercent }, parsed);
   }
 
   const dateLabel = eventDate
@@ -76,6 +79,10 @@ export function ScoreRow({
         : minimum;
   const requiredColor = passed === false ? c.level.danger.fg : passed ? c.level.ok.fg : c.muted;
   const failed = a.required && passed === false;
+  const pendingRetake = retakePending(a);
+  const history = a.previousScores.length
+    ? `${pendingRetake ? 'poprawka · ' : ''}wcześniej: ${a.previousScores.map(formatNumber).join(', ')}`
+    : null;
 
   return (
     <View className="gap-0.5">
@@ -107,6 +114,11 @@ export function ScoreRow({
                 {requiredLabel}
               </AppText>
             </View>
+          )}
+          {history && (
+            <AppText variant="caption" tone="muted" numberOfLines={1}>
+              {history}
+            </AppText>
           )}
           {dateLabel && (
             <AppText variant="caption" tone={eventDate ? 'muted' : 'accent'}>
@@ -152,6 +164,11 @@ export function ScoreRow({
           {error}
         </AppText>
       )}
+      {failed && !open && (
+        <View className="mb-1 flex-row">
+          <Button label="Dodaj poprawkę" icon="refresh" variant="secondary" size="compact" onPress={() => addRetake(a.id)} />
+        </View>
+      )}
       {open && (
         <View className="mb-2 gap-1 rounded-xl bg-canvas px-3 py-1 dark:bg-canvas-dark">
           <SwitchRow
@@ -160,6 +177,22 @@ export function ScoreRow({
             value={a.required}
             onChange={(v) => setAssessmentRequired(a.id, v)}
           />
+          {a.score !== null && (
+            <Button
+              label="Dodaj poprawkę"
+              icon="refresh"
+              variant="secondary"
+              size="compact"
+              onPress={() => {
+                addRetake(a.id);
+                setOpen(false);
+              }}
+              accessibilityHint="Obecny wynik zostaje w historii, a pole czeka na wynik poprawy. Liczy się lepszy wynik."
+            />
+          )}
+          {pendingRetake && (
+            <Button label="Cofnij poprawkę" icon="arrow-undo" variant="ghost" size="compact" onPress={() => undoRetake(a.id)} />
+          )}
           {onDelete && (
             <Button label={`Usuń „${a.name}”`} icon="trash-outline" variant="ghost" size="compact" onPress={onDelete} />
           )}

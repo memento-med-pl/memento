@@ -13,5 +13,5 @@ export default function Index() {
   const settings = useAppSettings();
   if (!settings) return null;
   if (!settings.installHintSeen && shouldSuggestInstall()) return <Redirect href="/install" />;
-  return <Redirect href={settings.onboarded ? '/home' : '/welcome'} />;
+  return <Redirect href={settings.onboarded ? '/today' : '/welcome'} />;
 }

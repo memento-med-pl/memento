@@ -14,6 +14,12 @@ export type AppSettings = {
   backupSnoozedUntil: string | null;
   /** Czy pokazano już instrukcję „Dodaj do ekranu początkowego”. */
   installHintSeen: boolean;
+  /** ISO – kiedy zaczęto używać aplikacji (do odznak „tydzień bez…”). */
+  startedAt: string;
+  /** Zdobyte odznaki: id → ISO data zdobycia. */
+  badges: Record<string, string>;
+  /** Dodatek, który nosi Kostek (odblokowany odznaką), albo null. */
+  kostekAccessory: string | null;
 };
 
 export type AppData = {
@@ -36,6 +42,9 @@ export function emptyData(): AppData {
       lastBackupAt: null,
       backupSnoozedUntil: null,
       installHintSeen: false,
+      startedAt: new Date().toISOString(),
+      badges: {},
+      kostekAccessory: null,
     },
     subjects: [],
     absences: [],

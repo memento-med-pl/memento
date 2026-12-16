@@ -1,4 +1,4 @@
-import { itemPassed, parseGrade, summarizeGrades, summarizeSubject } from '../calc';
+import { effectiveScore, itemPassed, parseGrade, retakePending, summarizeGrades, summarizeSubject } from '../calc';
 import { gradesSentence, requiredSentence, subjectLine } from '../messages';
 
 const g = (score: number | null = null, extra: { required?: boolean; name?: string } = {}) => ({
@@ -121,5 +121,43 @@ describe('Kostek o ocenach', () => {
     expect(gradesSentence(summarizeGrades([g(2), g(3)], 3))).toBe(
       'Średnia 2,5, a do zaliczenia trzeba 3. Warto zapytać o poprawę.',
     );
+  });
+});
+
+describe('poprawki – liczy się lepsze podejście', () => {
+  it('najlepszy wynik ze wszystkich podejść', () => {
+    expect(effectiveScore({ score: 4, previousScores: [2] })).toBe(4);
+    expect(effectiveScore({ score: 2, previousScores: [3] })).toBe(3);
+    expect(effectiveScore({ score: null, previousScores: [2] })).toBe(2);
+    expect(effectiveScore({ score: null })).toBeNull();
+  });
+
+  it('poprawka czeka na wynik – pozycja nie jest jeszcze „do poprawy”', () => {
+    expect(retakePending({ score: null, previousScores: [2] })).toBe(true);
+    expect(itemPassed({ maxPoints: 5, score: null, previousScores: [2] }, 'grades', 60)).toBeNull();
+    expect(itemPassed({ maxPoints: 5, score: 3, previousScores: [2] }, 'grades', 60)).toBe(true);
+  });
+
+  it('punkty: zaliczona poprawka zmienia stan przedmiotu', () => {
+    const before = summarizeSubject({ absenceLimit: 2, passPercent: 60 }, [], [
+      { maxPoints: 20, score: 8, required: true, name: 'Kolokwium 1', previousScores: [] },
+    ]);
+    expect(before.level).toBe('danger');
+    const waiting = summarizeSubject({ absenceLimit: 2, passPercent: 60 }, [], [
+      { maxPoints: 20, score: null, required: true, name: 'Kolokwium 1', previousScores: [8] },
+    ]);
+    expect(waiting.required.failed).toEqual([]);
+    expect(waiting.required.pending).toEqual(['Kolokwium 1']);
+    expect(waiting.points.earned).toBe(8);
+    expect(waiting.points.remaining).toBe(12);
+    const after = summarizeSubject({ absenceLimit: 2, passPercent: 60 }, [], [
+      { maxPoints: 20, score: 15, required: true, name: 'Kolokwium 1', previousScores: [8] },
+    ]);
+    expect(after.scoreStatus).toBe('passed');
+    expect(after.points.earned).toBe(15);
+  });
+
+  it('oceny: do średniej idzie lepsza ocena', () => {
+    expect(summarizeGrades([{ score: 4, previousScores: [2] }, { score: 3 }], 3).average).toBe(3.5);
   });
 });

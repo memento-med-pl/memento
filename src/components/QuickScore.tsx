@@ -6,7 +6,8 @@ import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { addAssessment, deleteAssessment, setAssessmentScore, type SubjectWithData } from '@/db/subjects';
+import { addAssessment, deleteAssessment, getSubjectWithData, setAssessmentScore, type SubjectWithData } from '@/db/subjects';
+import { recordScore } from '@/services/scoring';
 import { formatNumber, parseScore } from '@/lib/calc';
 import { GRADES, MAX_GRADE, type Assessment } from '@/lib/types';
 import { useColors } from '@/theme/colors';
@@ -65,7 +66,9 @@ export function QuickScore({
     }
     if (id === undefined) return;
     const createdId = isNew ? id : null;
-    await setAssessmentScore(id, score);
+    const fresh = (await getSubjectWithData(subject.id))?.assessments.find((a) => a.id === id);
+    if (fresh) await recordScore(fresh, subject, score);
+    else await setAssessmentScore(id, score);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     onDone({
       message: grades

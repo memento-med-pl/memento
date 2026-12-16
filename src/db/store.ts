@@ -23,7 +23,11 @@ export function normalize(raw: Partial<AppData>): AppData {
     // Starsze dane nie mają trybu ocen ani „musi być zaliczone” – uzupełniamy domyślne.
     subjects: (raw.subjects ?? []).map((s) => ({ ...s, gradingMode: s.gradingMode ?? 'points', passGrade: s.passGrade ?? PASS_GRADE })),
     absences: raw.absences ?? [],
-    assessments: (raw.assessments ?? []).map((a) => ({ ...a, required: a.required ?? false })),
+    assessments: (raw.assessments ?? []).map((a) => ({
+      ...a,
+      required: a.required ?? false,
+      previousScores: a.previousScores ?? [],
+    })),
     events: raw.events ?? [],
     nextId: raw.nextId ?? base.nextId,
   };

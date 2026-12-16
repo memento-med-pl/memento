@@ -21,6 +21,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useAppSettings } from '@/hooks/useAppSettings';
+import type { Accessory } from '@/lib/badges';
 import type { KostekMood } from '@/lib/messages';
 
 import { KostekSvg, type KostekFraming } from './KostekSvg';
@@ -33,6 +35,8 @@ export type KostekProps = {
   size?: number;
   /** full = cała postać, bust = głowa i tułów. */
   framing?: KostekFraming;
+  /** Dodatek; domyślnie ten wybrany w Odznakach. null = bez dodatku. */
+  accessory?: Accessory | null;
 };
 
 const MOOD_LABEL: Record<KostekMood, string> = {
@@ -40,6 +44,7 @@ const MOOD_LABEL: Record<KostekMood, string> = {
   worried: 'zmartwiony',
   concerned: 'zaniepokojony',
   celebrating: 'świętujący',
+  sad: 'smutny',
 };
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -129,8 +134,10 @@ function useLife(mood: KostekMood, reduced: boolean) {
   return { blink: reduced ? false : blink, wiggle: reduced ? 0 : wiggle, wave };
 }
 
-export function Kostek({ mood, size = 96, framing = 'full' }: KostekProps) {
+export function Kostek({ mood, size = 96, framing = 'full', accessory }: KostekProps) {
   const reduced = useReducedMotion();
+  const settings = useAppSettings();
+  const worn = accessory !== undefined ? accessory : ((settings?.kostekAccessory as Accessory | null | undefined) ?? null);
   const { blink, wiggle, wave } = useLife(mood, reduced);
 
   const scale = useSharedValue(1);
@@ -209,7 +216,7 @@ export function Kostek({ mood, size = 96, framing = 'full' }: KostekProps) {
       style={{ cursor: 'pointer' } as never}
     >
       <Animated.View style={style}>
-        <KostekSvg mood={mood} size={size} framing={framing} blink={blink} wiggle={wiggle} />
+        <KostekSvg mood={mood} size={size} framing={framing} blink={blink} wiggle={wiggle} accessory={worn} />
       </Animated.View>
     </Pressable>
   );

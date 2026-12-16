@@ -8,6 +8,7 @@
 
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import type { Accessory } from '@/lib/badges';
 import type { KostekMood } from '@/lib/messages';
 
 export type KostekFraming = 'full' | 'bust';
@@ -21,6 +22,8 @@ export type KostekRendererProps = {
   blink?: boolean;
   /** Faza machania rękami, -1…1 (0 = spokój). */
   wiggle?: number;
+  /** Dodatek odblokowany odznaką. */
+  accessory?: Accessory | null;
 };
 
 export const VIEW_HEIGHT: Record<KostekFraming, number> = { full: 182, bust: 118 };
@@ -98,13 +101,13 @@ function Eye({ cx, cy, mood, blink }: { cx: number; cy: number; mood: KostekMood
       />
     );
   }
-  const down = mood === 'worried' ? 1.2 : 0;
+  const down = mood === 'worried' || mood === 'sad' ? 1.2 : 0;
   return (
     <G>
       <Ellipse cx={cx} cy={cy} rx={8.6} ry={9.8} fill={SOCKET} />
       <Circle cx={cx + 2.8} cy={cy - 3.4 + down} r={3.4} fill="#FFFFFF" />
       <Circle cx={cx - 3} cy={cy + 3.8 + down} r={1.5} fill="#FFFFFF" opacity={0.9} />
-      {mood === 'worried' && <Circle cx={cx + 3.6} cy={cy + 4.4} r={1} fill="#FFFFFF" opacity={0.7} />}
+      {(mood === 'worried' || mood === 'sad') && <Circle cx={cx + 3.6} cy={cy + 4.4} r={1} fill="#FFFFFF" opacity={0.7} />}
     </G>
   );
 }
@@ -142,10 +145,92 @@ function Mouth({ mood }: { mood: KostekMood }) {
       );
     case 'worried':
       return <Path d="M53 66 Q60 58.5 67 66 Q60 63.6 53 66 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />;
+    case 'sad':
+      // podkówka
+      return (
+        <Path d="M52.5 66.5 Q60 59.5 67.5 66.5" stroke={SOCKET} strokeWidth={2.6} strokeLinecap="round" fill="none" />
+      );
   }
 }
 
-function Head({ mood, blink }: { mood: KostekMood; blink: boolean }) {
+/** Nakrycia głowy – rysowane na czaszce, pod oczami i brwiami. */
+function Hat({ accessory }: { accessory?: Accessory | null }) {
+  switch (accessory) {
+    case 'surgical-cap':
+      return (
+        <G>
+          <Path
+            d="M29 30 C29 11 44 1 60 1 C76 1 91 11 91 30 C80 23 70 20 60 20 C50 20 40 23 29 30 Z"
+            fill="#5FC8C0"
+            stroke={OUTLINE}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+          {[
+            [46, 10],
+            [60, 7],
+            [74, 10],
+            [53, 15],
+            [67, 15],
+          ].map(([x, y]) => (
+            <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.3} fill="#FFFFFF" opacity={0.8} />
+          ))}
+        </G>
+      );
+    case 'grad-cap':
+      return (
+        <G>
+          <Path d="M43 12 L43 19 Q60 25 77 19 L77 12 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} />
+          <Path d="M28 9 L60 0.5 L92 9 L60 17.5 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} strokeLinejoin="round" />
+          <Path d="M60 9 L86 11 L87 23" stroke="#FFC542" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <Circle cx={60} cy={9} r={1.6} fill="#FFC542" />
+          <Path d="M85.5 22 L88.5 22 L89 27 L85 27 Z" fill="#FFC542" />
+        </G>
+      );
+    case 'crown':
+      return (
+        <G>
+          <Path
+            d="M43 16 L41 3 L51 10 L60 0.5 L69 10 L79 3 L77 16 Q60 12 43 16 Z"
+            fill="#FFC542"
+            stroke={OUTLINE}
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+          />
+          <Circle cx={60} cy={9.5} r={2} fill="#FF7A93" stroke={OUTLINE} strokeWidth={0.8} />
+          <Circle cx={49} cy={12} r={1.4} fill="#6D5DFC" />
+          <Circle cx={71} cy={12} r={1.4} fill="#3DD68C" />
+        </G>
+      );
+    default:
+      return null;
+  }
+}
+
+function Glasses() {
+  return (
+    <G>
+      {[47, 73].map((cx) => (
+        <Circle key={cx} cx={cx} cy={37} r={11.5} fill="#FFFFFF" fillOpacity={0.18} stroke={OUTLINE} strokeWidth={2.2} />
+      ))}
+      <Path d="M58.5 35.5 Q60 33.5 61.5 35.5" stroke={OUTLINE} strokeWidth={2} fill="none" strokeLinecap="round" />
+      <Path d="M35.5 35 L29.5 32.5" stroke={OUTLINE} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M84.5 35 L90.5 32.5" stroke={OUTLINE} strokeWidth={2} strokeLinecap="round" />
+    </G>
+  );
+}
+
+function BowTie() {
+  return (
+    <G>
+      <Path d="M60 86 L50 80.5 L50 91.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.3} strokeLinejoin="round" />
+      <Path d="M60 86 L70 80.5 L70 91.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.3} strokeLinejoin="round" />
+      <Circle cx={60} cy={86} r={2.6} fill="#D93D60" stroke={OUTLINE} strokeWidth={1.1} />
+    </G>
+  );
+}
+
+function Head({ mood, blink, accessory }: { mood: KostekMood; blink: boolean; accessory?: Accessory | null }) {
   return (
     <G>
       {/* żuchwa – cień pod czaszką */}
@@ -169,12 +254,15 @@ function Head({ mood, blink }: { mood: KostekMood; blink: boolean }) {
       <Path d="M36 55 Q39.5 57.5 43 56" stroke={BONE_SHADE} strokeWidth={1.4} fill="none" strokeLinecap="round" />
       <Path d="M84 55 Q80.5 57.5 77 56" stroke={BONE_SHADE} strokeWidth={1.4} fill="none" strokeLinecap="round" />
 
+      <Hat accessory={accessory} />
+
       {/* rumieńce */}
       <Ellipse cx={37.5} cy={50} rx={5.2} ry={3} fill={BLUSH} opacity={0.55} />
       <Ellipse cx={82.5} cy={50} rx={5.2} ry={3} fill={BLUSH} opacity={0.55} />
 
       <Eye cx={47} cy={37} mood={mood} blink={blink} />
       <Eye cx={73} cy={37} mood={mood} blink={blink} />
+      {accessory === 'glasses' && <Glasses />}
 
       {/* brwi (łuki brwiowe) – mimika */}
       {mood === 'concerned' && (
@@ -187,6 +275,16 @@ function Head({ mood, blink }: { mood: KostekMood; blink: boolean }) {
         <G>
           <Path d="M40 26.5 L53.5 21.5" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
           <Path d="M66.5 21.5 L80 26.5" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
+        </G>
+      )}
+
+      {mood === 'sad' && (
+        <G>
+          {/* brwi uniesione do środka */}
+          <Path d="M40 27 Q46 25.5 53 22" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
+          <Path d="M67 22 Q74 25.5 80 27" stroke={OUTLINE} strokeWidth={2.1} strokeLinecap="round" fill="none" />
+          {/* łezka */}
+          <Path d="M43.5 46 Q40.6 51.5 43.5 54 Q46.4 51.5 43.5 46 Z" fill={SWEAT} stroke={OUTLINE} strokeWidth={1} />
         </G>
       )}
 
@@ -246,14 +344,21 @@ function armPoses(mood: KostekMood, wiggle: number): [ArmPose, ArmPose] {
       ];
     case 'concerned':
       return [REST, { upper: 16, fore: -18 }];
+    case 'sad':
+      // ręce bezwładnie zwieszone
+      return [
+        { upper: 4, fore: 0 },
+        { upper: 4, fore: 0 },
+      ];
   }
 }
 
-export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle = 0 }: KostekRendererProps) {
+export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle = 0, accessory = null }: KostekRendererProps) {
   const celebrating = mood === 'celebrating';
   const [left, right] = armPoses(mood, wiggle);
   // przechylenie głowy: zaciekawione przy zmartwieniu, kołysze się przy machaniu
-  const tilt = mood === 'concerned' ? -7 : mood === 'happy' ? 3 + wiggle * 3 : celebrating ? wiggle * 4 : 0;
+  const tilt =
+    mood === 'concerned' ? -7 : mood === 'sad' ? 6 : mood === 'happy' ? 3 + wiggle * 3 : celebrating ? wiggle * 4 : 0;
 
   const hips: [Pt, Pt] = [
     [53.5, 134],
@@ -372,8 +477,9 @@ export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle 
 
       {/* głowa (przechyla się) */}
       <G transform={`rotate(${tilt} 60 78)`}>
-        <Head mood={mood} blink={blink} />
+        <Head mood={mood} blink={blink} accessory={accessory} />
       </G>
+      {accessory === 'bowtie' && <BowTie />}
 
       {/* ręce na wierzchu – przy świętowaniu sięgają nad głowę */}
       <Arm shoulder={[44, 89]} side={-1} upper={left.upper} fore={left.fore} />

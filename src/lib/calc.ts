@@ -10,6 +10,21 @@ export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+// ---------- Poprawki ----------
+
+type Scored = { score: number | null; previousScores?: number[] };
+
+/** Wynik, który się liczy: najlepszy ze wszystkich podejść (null = jeszcze nie było). */
+export function effectiveScore(a: Scored): number | null {
+  const all = [a.score, ...(a.previousScores ?? [])].filter((x): x is number => x !== null);
+  return all.length ? Math.max(...all) : null;
+}
+
+/** Dodano poprawkę, ale jej wyniku jeszcze nie ma. */
+export function retakePending(a: Scored): boolean {
+  return a.score === null && (a.previousScores?.length ?? 0) > 0;
+}
+
 // ---------- Punkty ----------
 
 export type PointsStatus =
@@ -42,7 +57,7 @@ export type PointsSummary = {
 };
 
 export function summarizePoints(
-  assessments: Pick<Assessment, 'maxPoints' | 'score'>[],
+  assessments: (Pick<Assessment, 'maxPoints' | 'score'> & { previousScores?: number[] })[],
   passPercent: number,
 ): PointsSummary {
   let total = 0;
@@ -52,11 +67,17 @@ export function summarizePoints(
 
   for (const a of assessments) {
     total += a.maxPoints;
-    if (a.score === null) {
+    const best = effectiveScore(a);
+    if (best === null) {
       remaining += a.maxPoints;
       pendingCount += 1;
+    } else if (retakePending(a)) {
+      // poprawka przed nami: na razie liczy się najlepsze podejście, ale można jeszcze dobić do maksimum
+      earned += best;
+      remaining += Math.max(0, a.maxPoints - best);
+      pendingCount += 1;
     } else {
-      earned += a.score;
+      earned += best;
     }
   }
 
@@ -119,9 +140,12 @@ export function gradeFraction(grade: number): number {
   return Math.max(0, Math.min(1, (grade - MIN_GRADE) / (MAX_GRADE - MIN_GRADE)));
 }
 
-export function summarizeGrades(assessments: Pick<Assessment, 'score'>[], target: number): GradesSummary {
+export function summarizeGrades(
+  assessments: (Pick<Assessment, 'score'> & { previousScores?: number[] })[],
+  target: number,
+): GradesSummary {
   const count = assessments.length;
-  const graded = assessments.filter((a) => a.score !== null).map((a) => a.score as number);
+  const graded = assessments.map(effectiveScore).filter((g): g is number => g !== null);
   const gradedCount = graded.length;
   const pendingCount = count - gradedCount;
   const sum = round2(graded.reduce((s, g) => s + g, 0));
@@ -158,17 +182,24 @@ export function parseGrade(input: string): number | null | 'invalid' {
 
 // ---------- „Musi być zaliczone” ----------
 
-type RequiredItem = Pick<Assessment, 'maxPoints' | 'score'> & { required?: boolean; name?: string };
+type RequiredItem = Pick<Assessment, 'maxPoints' | 'score'> & {
+  required?: boolean;
+  name?: string;
+  previousScores?: number[];
+};
 
 /** Czy pojedyncza pozycja jest zaliczona (null = jeszcze nie było). */
 export function itemPassed(
-  a: Pick<Assessment, 'maxPoints' | 'score'>,
+  a: Pick<Assessment, 'maxPoints' | 'score'> & { previousScores?: number[] },
   mode: GradingMode,
   passPercent: number,
 ): boolean | null {
-  if (a.score === null) return null;
-  if (mode === 'grades') return a.score >= PASS_GRADE - EPS;
-  return a.score >= (a.maxPoints * passPercent) / 100 - EPS;
+  const best = effectiveScore(a);
+  if (best === null) return null;
+  const ok = mode === 'grades' ? best >= PASS_GRADE - EPS : best >= (a.maxPoints * passPercent) / 100 - EPS;
+  // niezaliczone, ale poprawka już dodana – czekamy na jej wynik
+  if (!ok && retakePending(a)) return null;
+  return ok;
 }
 
 /** Próg pojedynczej pozycji w punktach (tryb punktowy). */

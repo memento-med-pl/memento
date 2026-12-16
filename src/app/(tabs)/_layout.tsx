@@ -26,6 +26,13 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
+        name="today"
+        options={{
+          title: 'Dziś',
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'sunny' : 'sunny-outline'} size={24} color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="home"
         options={{
           title: 'Przedmioty',

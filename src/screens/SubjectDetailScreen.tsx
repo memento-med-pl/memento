@@ -37,7 +37,7 @@ import {
 import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
+import { effectiveScore, formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { subjectLine } from '@/lib/messages';
 import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
@@ -296,9 +296,9 @@ function PointsTab({ subject, snack }: { subject: SubjectWithData; snack: Return
         </AppText>
       )}
       {groups.map(([category, items]) => {
-        const earned = items.reduce((s, a) => s + (a.score ?? 0), 0);
+        const earned = items.reduce((s, a) => s + (effectiveScore(a) ?? 0), 0);
         const max = items.reduce((s, a) => s + a.maxPoints, 0);
-        const graded = items.filter((a) => a.score !== null);
+        const graded = items.filter((a) => effectiveScore(a) !== null);
         const header = grades
           ? graded.length
             ? `śr. ${formatNumber(Math.round((earned / graded.length) * 100) / 100)}`
@@ -318,6 +318,7 @@ function PointsTab({ subject, snack }: { subject: SubjectWithData; snack: Return
                 assessment={a}
                 mode={subject.gradingMode}
                 passPercent={subject.passPercent}
+                subjectName={subject.name}
                 onDelete={() => remove(a)}
                 eventDate={eventByAssessment.get(a.id)?.date ?? null}
                 onPressDate={() => {
