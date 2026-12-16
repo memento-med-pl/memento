@@ -37,7 +37,7 @@ export function MonthCalendar({
     <View className="gap-2">
       <View className="flex-row items-center">
         <IconButton icon="chevron-back" label="Poprzedni miesiąc" onPress={() => onChangeMonth(shiftMonth(value, -1))} />
-        <AppText variant="heading" className="flex-1 text-center capitalize" accessibilityLiveRegion="polite">
+        <AppText variant="section" className="flex-1 text-center capitalize" accessibilityLiveRegion="polite">
           {title}
         </AppText>
         <IconButton icon="chevron-forward" label="Następny miesiąc" onPress={() => onChangeMonth(shiftMonth(value, 1))} />
@@ -52,7 +52,7 @@ export function MonthCalendar({
       {weeks.map((week, wi) => (
         <View key={wi} className="flex-row">
           {week.map((iso, di) => {
-            if (!iso) return <View key={di} className="flex-1" style={{ height: 48 }} />;
+            if (!iso) return <View key={di} className="flex-1" style={{ height: 52 }} />;
             const isSel = iso === selected;
             const isToday = iso === today;
             const dayDots = dots[iso] ?? [];
@@ -66,19 +66,20 @@ export function MonthCalendar({
                   dayDots.length ? `, wpisy: ${dayDots.length}` : ''
                 }`}
                 className="flex-1 items-center justify-center"
-                style={{ height: 48 }}
+                style={{ height: 52 }}
               >
                 <View
-                  className="h-9 w-9 items-center justify-center rounded-full"
+                  className="h-10 w-10 items-center justify-center rounded-full"
                   style={{
-                    backgroundColor: isSel ? c.accent : 'transparent',
+                    // zaznaczony dzień: ciemny turkus (biały drobny tekst), dziś: turkusowa obwódka
+                    backgroundColor: isSel ? c.accentStrong : 'transparent',
                     borderWidth: isToday && !isSel ? 2 : 0,
                     borderColor: c.accent,
                   }}
                 >
                   <AppText
                     variant="label"
-                    style={{ fontFamily: isSel || isToday ? FONT.extrabold : FONT.semibold, color: isSel ? '#fff' : c.ink }}
+                    style={{ fontFamily: isSel || isToday ? FONT.display : FONT.semibold, color: isSel ? '#fff' : c.ink }}
                   >
                     {Number(iso.slice(8))}
                   </AppText>

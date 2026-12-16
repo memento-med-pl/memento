@@ -58,8 +58,9 @@ export function CalendarScreen() {
 
   return (
     <Screen
+      tabs
       header={
-        <View className="px-5 pb-1 pt-2">
+        <View className="px-[18px] pb-1 pt-3">
           <AppText variant="title" accessibilityRole="header">
             Kalendarz
           </AppText>
@@ -86,7 +87,7 @@ export function CalendarScreen() {
           )}
           {sections.map((s, si) => (
             <Animated.View key={s.key} entering={enterUp(si)} className="gap-2">
-              <AppText variant="heading">{s.title}</AppText>
+              <AppText variant="section">{s.title}</AppText>
               {s.data.map((e) => (
                 <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} showDate={s.key !== 'today' && s.key !== 'tomorrow'} />
               ))}
@@ -95,10 +96,10 @@ export function CalendarScreen() {
         </>
       ) : (
         <>
-          <Card className="px-2">
+          <Card className="px-3">
             <MonthCalendar value={month} onChangeMonth={setMonth} selected={selected} onSelect={setSelected} dots={dots} />
           </Card>
-          <AppText variant="heading">{formatDateWithWeekday(selected)}</AppText>
+          <AppText variant="section">{formatDateWithWeekday(selected)}</AppText>
           {dayEvents.length === 0 && (
             <AppText tone="muted">Brak wpisów tego dnia.</AppText>
           )}

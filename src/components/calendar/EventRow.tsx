@@ -62,17 +62,22 @@ export function DateTile({ date, size = 'normal' }: { date: string; size?: 'norm
   const big = size === 'large';
   return (
     <View
-      className={`items-center justify-center ${big ? 'h-[72px] w-[72px] rounded-[22px]' : 'h-[56px] w-[56px] rounded-[18px]'}`}
+      className={`items-center justify-center ${big ? 'h-[72px] w-[72px] rounded-[22px]' : 'h-[60px] w-[56px] rounded-[18px]'}`}
       style={{ backgroundColor: near ? c.accentStrong : c.field }}
       accessible
       accessibilityLabel={`${formatDateWithWeekday(date)}, ${cd.label}`}
     >
-      <AppText variant="caption" weight="bold" style={{ color: near ? 'rgba(255,255,255,0.9)' : c.muted }}>
+      <AppText
+        variant="caption"
+        weight="bold"
+        className={big ? '' : 'text-[12px] leading-[15px]'}
+        style={{ color: near ? 'rgba(255,255,255,0.9)' : c.muted }}
+      >
         {WEEKDAY_SHORT[d.getDay()]}
       </AppText>
       <AppText
         variant="number"
-        className={big ? 'text-[30px] leading-[32px]' : 'text-[24px] leading-[26px]'}
+        className={big ? 'text-[30px] leading-[32px]' : 'text-[23px] leading-[26px]'}
         style={{ color: near ? '#FFFFFF' : c.ink }}
       >
         {d.getDate()}
@@ -81,6 +86,10 @@ export function DateTile({ date, size = 'normal' }: { date: string; size?: 'norm
   );
 }
 
+/**
+ * Wiersz wpisu: kafelek daty (turkusowy dla najbliższych, szary dla dalszych),
+ * tytuł, pod nim odliczanie · godzina · przedmiot, a po prawej rodzaj wpisu jako etykieta.
+ */
 export function EventRow({
   event,
   subjectName,
@@ -92,34 +101,37 @@ export function EventRow({
   onPress: () => void;
   showDate?: boolean;
 }) {
+  const c = useColors();
   const t = EVENT_TYPES[event.type];
-  const meta = [
-    showDate ? relativeDay(event.date) : null,
-    event.time,
-    t.label,
-    subjectName,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const cd = countdown(event.date);
+  const meta = [showDate ? cd.label : null, event.time, subjectName].filter(Boolean).join(' · ');
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${meta}, ${countdown(event.date).label}`}
-      className="flex-row items-center gap-3 rounded-item bg-surface p-3 pl-4 active:opacity-80 dark:bg-surface-dark"
+      accessibilityLabel={`${event.title}, ${[showDate ? relativeDay(event.date) : null, event.time, t.label, subjectName]
+        .filter(Boolean)
+        .join(' · ')}, ${cd.label}`}
+      className="flex-row items-center gap-3 rounded-item bg-surface p-3 active:opacity-80 dark:bg-surface-dark"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: t.color + '1F' }}>
-        <Ionicons name={t.icon as keyof typeof Ionicons.glyphMap} size={22} color={t.color} />
-      </View>
+      <DateTile date={event.date} />
       <View className="flex-1 gap-0.5">
         <AppText variant="label" weight="bold" numberOfLines={2}>
           {event.title}
         </AppText>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {meta}
+        {meta ? (
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {meta}
+          </AppText>
+        ) : null}
+      </View>
+      {/* rodzaj wpisu: etykieta ze słowem, kolor rodzaju tylko jako mała kropka */}
+      <View className="max-w-[118px] flex-row items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1.5 dark:bg-canvas-dark">
+        <Ionicons name={t.icon as keyof typeof Ionicons.glyphMap} size={14} color={c.muted} />
+        <AppText variant="caption" numberOfLines={1} style={{ color: c.ink }}>
+          {t.label}
         </AppText>
       </View>
-      <CountdownBadge date={event.date} color={t.color} />
     </Pressable>
   );
 }
