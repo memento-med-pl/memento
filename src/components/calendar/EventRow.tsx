@@ -4,25 +4,45 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { relativeDay } from '@/lib/dates';
 import { EVENT_TYPES, countdown, type CalendarEvent } from '@/lib/events';
+import { useColors } from '@/theme/colors';
 
-/** Plakietka odliczania: duża liczba dni + podpis. */
-export function CountdownBadge({ date, color, size = 'normal' }: { date: string; color: string; size?: 'normal' | 'large' }) {
+/**
+ * Kafelek odliczania: zaokrąglony kwadrat, duża liczba dni nad podpisem.
+ * Najbliższe terminy (do tygodnia) – turkusowe (#0E7A72 pod drobnym białym tekstem), dalsze – szare.
+ * `color` (kolor rodzaju wpisu) zostaje w parametrach dla zgodności – rodzaj pokazuje ikona obok.
+ */
+export function CountdownBadge({ date, size = 'normal' }: { date: string; color?: string; size?: 'normal' | 'large' }) {
+  const c = useColors();
   const cd = countdown(date);
   const big = size === 'large';
+  const near = cd.days >= 0 && cd.days <= 7;
+  const bg = near ? c.accentStrong : c.field;
+  const fg = near ? '#FFFFFF' : c.ink;
+  const sub = near ? 'rgba(255,255,255,0.85)' : c.muted;
   return (
     <View
-      className={`items-center justify-center rounded-2xl ${big ? 'h-[84px] w-[84px]' : 'h-[54px] w-[54px]'}`}
-      style={{ backgroundColor: color + '22' }}
+      className={`items-center justify-center ${big ? 'h-[84px] w-[84px] rounded-[24px]' : 'h-[56px] w-[56px] rounded-[18px]'}`}
+      style={{ backgroundColor: bg }}
       accessible
       accessibilityLabel={cd.label}
     >
-      <AppText variant={big ? 'display' : 'heading'} weight="extrabold" style={{ color }}>
-        {cd.days === 0 ? 'dziś' : cd.big}
-      </AppText>
-      {cd.days !== 0 && (
-        <AppText variant="caption" weight="bold" style={{ color }}>
-          {cd.days < 0 ? `${cd.unit} temu` : cd.unit}
+      {cd.days === 0 ? (
+        <AppText variant={big ? 'section' : 'label'} weight="display" style={{ color: fg }}>
+          dziś
         </AppText>
+      ) : (
+        <>
+          <AppText
+            variant="number"
+            className={big ? 'text-[38px] leading-[42px]' : 'text-[22px] leading-[26px]'}
+            style={{ color: fg }}
+          >
+            {cd.big}
+          </AppText>
+          <AppText variant="caption" className={big ? '' : 'text-[11px] leading-[14px]'} style={{ color: sub }}>
+            {cd.days < 0 ? `${cd.unit} temu` : cd.unit}
+          </AppText>
+        </>
       )}
     </View>
   );
@@ -53,9 +73,9 @@ export function EventRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${meta}, ${countdown(event.date).label}`}
-      className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-3 active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
+      className="flex-row items-center gap-3 rounded-item bg-surface p-3 pl-4 active:opacity-80 dark:bg-surface-dark"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: t.color + '22' }}>
+      <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: t.color + '1F' }}>
         <Ionicons name={t.icon as keyof typeof Ionicons.glyphMap} size={22} color={t.color} />
       </View>
       <View className="flex-1 gap-0.5">

@@ -60,7 +60,7 @@ export function Snackbar({ snack }: { snack: ReturnType<typeof useSnackbar> }) {
             }}
             className="min-h-[44px] justify-center rounded-xl px-4 active:bg-white/10"
           >
-            <AppText variant="label" weight="extrabold" style={{ color: '#C9C1FF' }}>
+            <AppText variant="label" weight="extrabold" style={{ color: '#5FD8CB' }}>
               {s.actionLabel}
             </AppText>
           </Pressable>

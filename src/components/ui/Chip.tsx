@@ -16,10 +16,10 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      className={`min-h-[44px] justify-center rounded-full border px-4 ${
+      className={`min-h-[44px] justify-center rounded-full border-2 px-4 ${
         selected
-          ? 'border-accent bg-accent'
-          : 'border-line bg-surface active:bg-accent-soft dark:border-line-dark dark:bg-surface-dark dark:active:bg-accent-soft-dark'
+          ? 'border-accent-strong bg-accent-strong'
+          : 'border-field bg-surface active:bg-accent-soft dark:border-field-dark dark:bg-surface-dark dark:active:bg-accent-soft-dark'
       }`}
     >
       <AppText variant="label" tone={selected ? 'inverse' : 'default'}>

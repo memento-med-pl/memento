@@ -10,10 +10,11 @@ module.exports = {
     extend: {
       colors: palette,
       fontFamily: {
-        sans: ['Nunito_400Regular'],
+        sans: ['Inter_400Regular'],
       },
       borderRadius: {
-        card: '22px',
+        card: '26px',
+        item: '20px',
       },
     },
   },

@@ -1,19 +1,26 @@
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+/** Miejsce pod treścią na pływający pasek zakładek (72 px + 18 px odstępu + zapas). */
+export const TAB_BAR_SPACE = 72 + 18 + 20;
+
 /** Tło + bezpieczne marginesy + przewijanie. `footer` przykleja się do dołu (np. przycisk „Dalej”). */
 export function Screen({
   children,
   header,
   footer,
   scroll = true,
+  tabs = false,
 }: {
   children: React.ReactNode;
   header?: React.ReactNode;
   footer?: React.ReactNode;
   scroll?: boolean;
+  /** Ekran zakładki – pod treścią zostaje miejsce na pływający pasek. */
+  tabs?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const bottom = footer ? 20 : insets.bottom + (tabs ? TAB_BAR_SPACE : 32);
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -24,7 +31,7 @@ export function Screen({
       {scroll ? (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ padding: 20, paddingBottom: footer ? 20 : insets.bottom + 32, gap: 16 }}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: bottom, gap: 16 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
@@ -35,7 +42,7 @@ export function Screen({
       )}
       {footer ? (
         <View
-          className="gap-3 border-t border-line bg-canvas px-5 pt-3 dark:border-line-dark dark:bg-canvas-dark"
+          className="gap-3 bg-canvas px-[18px] pt-3 dark:bg-canvas-dark"
           style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
         >
           {footer}

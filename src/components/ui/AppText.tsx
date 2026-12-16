@@ -2,15 +2,23 @@ import { Text, type TextProps } from 'react-native';
 
 import { FONT, type FontWeightName } from '@/theme/fonts';
 
-type Variant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption';
+type Variant = 'display' | 'title' | 'section' | 'heading' | 'number' | 'body' | 'label' | 'caption';
 
-const VARIANT: Record<Variant, { className: string; weight: FontWeightName }> = {
-  display: { className: 'text-[30px] leading-[36px]', weight: 'extrabold' },
-  title: { className: 'text-[24px] leading-[30px]', weight: 'extrabold' },
-  heading: { className: 'text-[18px] leading-[24px]', weight: 'bold' },
-  body: { className: 'text-[17px] leading-[24px]', weight: 'regular' },
-  label: { className: 'text-[16px] leading-[22px]', weight: 'semibold' },
-  caption: { className: 'text-[14px] leading-[19px]', weight: 'semibold' },
+// Space Grotesk: tytuły, nagłówki, duże liczby. Inter: cała reszta.
+const VARIANT: Record<Variant, { className: string; weight: FontWeightName; spacing?: number }> = {
+  display: { className: 'text-[34px] leading-[40px]', weight: 'display', spacing: -0.5 },
+  /** tytuł ekranu */
+  title: { className: 'text-[34px] leading-[40px]', weight: 'display', spacing: -0.5 },
+  /** nagłówek sekcji */
+  section: { className: 'text-[22px] leading-[28px]', weight: 'displaySemi', spacing: -0.2 },
+  /** tytuł karty */
+  heading: { className: 'text-[18px] leading-[24px]', weight: 'displaySemi' },
+  /** kluczowa liczba (punkty, nieobecności) */
+  number: { className: 'text-[40px] leading-[44px]', weight: 'display', spacing: -1 },
+  body: { className: 'text-[16px] leading-[23px]', weight: 'regular' },
+  label: { className: 'text-[15px] leading-[21px]', weight: 'semibold' },
+  /** etykieta nad wartością, podpis */
+  caption: { className: 'text-[13px] leading-[18px]', weight: 'semibold' },
 };
 
 export type AppTextProps = TextProps & {
@@ -24,7 +32,7 @@ export type AppTextProps = TextProps & {
 const TONE = {
   default: 'text-ink dark:text-ink-dark',
   muted: 'text-muted dark:text-muted-dark',
-  accent: 'text-accent',
+  accent: 'text-accent-ink dark:text-accent-ink-dark',
   inverse: 'text-white',
 };
 
@@ -34,7 +42,7 @@ export function AppText({ variant = 'body', weight, tone = 'default', className 
     <Text
       maxFontSizeMultiplier={1.6}
       className={`${v.className} ${TONE[tone]} ${className}`}
-      style={[{ fontFamily: FONT[weight ?? v.weight] }, style]}
+      style={[{ fontFamily: FONT[weight ?? v.weight], letterSpacing: v.spacing }, style]}
       {...rest}
     />
   );

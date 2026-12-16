@@ -30,13 +30,12 @@ export function ProgressBar({ value, color, marker, height = 10, accessibilityLa
           style={{
             position: 'absolute',
             left: `${marker * 100}%`,
-            top: -3,
-            width: 3,
-            marginLeft: -1.5,
-            height: height + 6,
-            borderRadius: 2,
+            top: -4,
+            width: 2,
+            marginLeft: -1,
+            height: height + 8,
+            borderRadius: 1,
             backgroundColor: c.ink,
-            opacity: 0.55,
           }}
         />
       )}

@@ -5,6 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/theme/colors';
 import { FONT } from '@/theme/fonts';
 
+// Wysokość pływającego paska + odstęp od dołu (ekrany zakładek zostawiają miejsce: TAB_BAR_SPACE w Screen.tsx).
+const TAB_BAR_HEIGHT = 72;
+const TAB_BAR_GAP = 18;
+
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -12,16 +16,31 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.accent,
-        tabBarInactiveTintColor: c.muted,
+        tabBarActiveTintColor: c.nav.active,
+        tabBarInactiveTintColor: c.nav.inactive,
+        // ciemny pasek „pływający” nad treścią
         tabBarStyle: {
-          backgroundColor: c.surface,
-          borderTopColor: c.line,
-          height: 68 + insets.bottom,
-          paddingTop: 4,
-          paddingBottom: Math.max(insets.bottom, 10),
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: Math.max(insets.bottom, 0) + TAB_BAR_GAP,
+          height: TAB_BAR_HEIGHT,
+          paddingTop: 10,
+          paddingBottom: 10,
+          borderRadius: 26,
+          // w trybie ciemnym cienka obwódka, żeby pasek nie zlewał się z tłem
+          borderTopWidth: c.dark ? 1 : 0,
+          borderWidth: c.dark ? 1 : 0,
+          borderColor: c.line,
+          backgroundColor: c.nav.bg,
+          shadowColor: '#000',
+          shadowOpacity: 0.18,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 10,
         },
-        tabBarLabelStyle: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16 },
+        tabBarItemStyle: { borderRadius: 20 },
+        tabBarLabelStyle: { fontFamily: FONT.semibold, fontSize: 11, lineHeight: 14 },
         sceneStyle: { backgroundColor: c.canvas },
       }}
     >
@@ -29,23 +48,21 @@ export default function TabsLayout() {
         name="today"
         options={{
           title: 'Dziś',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'sunny' : 'sunny-outline'} size={24} color={color as string} />,
+          tabBarIcon: ({ color }) => <Ionicons name="sunny-outline" size={22} color={color as string} />,
         }}
       />
       <Tabs.Screen
         name="home"
         options={{
           title: 'Przedmioty',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'school' : 'school-outline'} size={24} color={color as string} />,
+          tabBarIcon: ({ color }) => <Ionicons name="school-outline" size={22} color={color as string} />,
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
           title: 'Kalendarz',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={24} color={color as string} />
-          ),
+          tabBarIcon: ({ color }) => <Ionicons name="calendar-outline" size={22} color={color as string} />,
         }}
       />
     </Tabs>

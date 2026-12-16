@@ -23,9 +23,10 @@ export type ButtonProps = {
   accessibilityLabel?: string;
 };
 
+// główny: ciemny; drugorzędny: biały z obramowaniem 2 px
 const BOX: Record<Variant, string> = {
-  primary: 'bg-accent active:bg-accent-strong',
-  secondary: 'bg-accent-soft dark:bg-accent-soft-dark active:opacity-80',
+  primary: 'bg-ink active:opacity-85 dark:bg-accent-strong',
+  secondary: 'border-2 border-field bg-surface active:bg-canvas dark:border-field-dark dark:bg-surface-dark dark:active:bg-canvas-dark',
   ghost: 'bg-transparent active:bg-line dark:active:bg-line-dark',
   danger: 'bg-danger-soft dark:bg-danger-soft-dark active:opacity-80',
 };
@@ -44,8 +45,8 @@ export function Button({
 }: ButtonProps) {
   const c = useColors();
   const fg =
-    variant === 'primary' ? c.onAccent : variant === 'danger' ? c.level.danger.fg : variant === 'ghost' ? c.ink : c.accent;
-  const height = size === 'large' ? 'min-h-[54px] px-6' : 'min-h-[44px] px-4';
+    variant === 'primary' ? c.onAccent : variant === 'danger' ? c.level.danger.fg : variant === 'ghost' ? c.ink : c.accentText;
+  const height = size === 'large' ? 'min-h-[54px] px-6 rounded-[18px]' : 'min-h-[44px] px-4 rounded-2xl';
 
   return (
     <Pressable
@@ -58,7 +59,7 @@ export function Button({
         if (variant === 'primary') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onPress();
       }}
-      className={`flex-row items-center justify-center rounded-2xl ${height} ${BOX[variant]} ${
+      className={`flex-row items-center justify-center ${height} ${BOX[variant]} ${
         disabled ? 'opacity-40' : ''
       } ${className}`}
     >
@@ -67,7 +68,7 @@ export function Button({
       ) : (
         <View className="flex-row items-center gap-2">
           {icon && <Ionicons name={icon} size={size === 'large' ? 22 : 19} color={fg} />}
-          <AppText variant={size === 'large' ? 'heading' : 'label'} weight="bold" style={{ color: fg }}>
+          <AppText variant="label" weight="bold" className={size === 'large' ? 'text-[16px]' : ''} style={{ color: fg }}>
             {label}
           </AppText>
         </View>

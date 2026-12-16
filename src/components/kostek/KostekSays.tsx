@@ -10,6 +10,7 @@ import Animated from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/AppText';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useColors } from '@/theme/colors';
 import type { KostekMood } from '@/lib/messages';
 import { fadeIn } from '@/theme/motion';
 
@@ -37,6 +38,7 @@ export function KostekSays({
   always?: boolean;
 }) {
   const settings = useAppSettings();
+  const c = useColors();
   const column = layout === 'column';
   const mode = always ? 'full' : (settings?.kostekMode ?? 'full');
   if (mode !== 'full') {
@@ -46,30 +48,28 @@ export function KostekSays({
       </AppText>
     ) : null;
   }
+  // Ciemny panel Kostka – jedyny ciemny blok na ekranie. Sam Kostek bez zmian,
+  // stoi w zaokrąglonym kwadracie.
+  const tileRadius = Math.max(16, Math.round(size * 0.24));
   return (
-    <View className={column ? 'items-center gap-3' : 'flex-row items-end gap-2'}>
-      <Kostek mood={mood} size={size} framing={framing ?? (column ? 'full' : 'bust')} />
-      <View className={column ? 'w-full' : 'flex-1 pb-5'}>
-        {/* ogonek dymka */}
-        <View
-          className="absolute h-4 w-4 rotate-45 border-line bg-surface dark:border-line-dark dark:bg-surface-dark"
-          style={
-            column
-              ? { top: -7, alignSelf: 'center', borderLeftWidth: 1, borderTopWidth: 1 }
-              : { left: -7, bottom: 36, borderLeftWidth: 1, borderBottomWidth: 1 }
-          }
-        />
-        <Animated.View
-          key={text}
-          entering={fadeIn}
-          accessibilityLiveRegion="polite"
-          className="rounded-[20px] border border-line bg-surface px-4 py-3 dark:border-line-dark dark:bg-surface-dark"
-        >
-          <AppText variant="body" weight="semibold" className={column ? 'text-center' : ''}>
-            {text}
-          </AppText>
-        </Animated.View>
+    <View
+      className={`rounded-card p-4 ${column ? 'items-center gap-4' : 'flex-row items-center gap-[14px]'}`}
+      style={{ backgroundColor: c.kostek.panel }}
+    >
+      <View
+        className="items-center justify-center overflow-hidden"
+        style={{ backgroundColor: c.kostek.tile, borderRadius: tileRadius, padding: column ? 10 : 6 }}
+      >
+        <Kostek mood={mood} size={size} framing={framing ?? (column ? 'full' : 'bust')} />
       </View>
+      <Animated.View key={text} entering={fadeIn} accessibilityLiveRegion="polite" className={column ? 'w-full gap-1' : 'flex-1 gap-1'}>
+        <AppText variant="caption" weight="bold" className={column ? 'text-center' : ''} style={{ color: c.kostek.label }}>
+          Kostek
+        </AppText>
+        <AppText variant="body" weight="semibold" className={column ? 'text-center' : ''} style={{ color: '#FFFFFF' }}>
+          {text}
+        </AppText>
+      </Animated.View>
     </View>
   );
 }

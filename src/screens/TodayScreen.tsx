@@ -21,6 +21,7 @@ import { useVoice } from '@/hooks/useVoice';
 import { summarizeSubject } from '@/lib/calc';
 import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
+import { LEVEL_LABEL } from '@/lib/messages';
 import { todayLine, todoItems } from '@/lib/today';
 import { useColors } from '@/theme/colors';
 
@@ -67,14 +68,15 @@ export function TodayScreen() {
 
   return (
     <Screen
+      tabs
       header={
-        <View className="flex-row items-center justify-between px-5 pt-2">
+        <View className="flex-row items-center justify-between px-[18px] pt-3">
           <View>
-            <AppText variant="title" tone="accent" accessibilityRole="header">
-              Dziś
-            </AppText>
             <AppText variant="caption" tone="muted">
               {formatDateWithWeekday(today)}
+            </AppText>
+            <AppText variant="title" accessibilityRole="header">
+              Dziś
             </AppText>
           </View>
           <View className="flex-row items-center">
@@ -85,21 +87,21 @@ export function TodayScreen() {
         </View>
       }
     >
-      <KostekSays mood={line.mood} text={line.text} size={96} />
+      <KostekSays mood={line.mood} text={line.text} size={80} />
 
       {test && (
         <Pressable
           onPress={() => open(test)}
           accessibilityRole="button"
           accessibilityLabel={`Najbliższy sprawdzian: ${test.title}, ${countdown(test.date).label}`}
-          className="flex-row items-center gap-4 rounded-card border border-line bg-surface p-4 active:opacity-80 dark:border-line-dark dark:bg-surface-dark"
+          className="flex-row items-center gap-4 rounded-card bg-surface p-[18px] active:opacity-80 dark:bg-surface-dark"
         >
           <CountdownBadge date={test.date} color={EVENT_TYPES[test.type].color} size="large" />
           <View className="flex-1 gap-1">
-            <AppText variant="caption" tone="muted" weight="bold">
-              NAJBLIŻSZY SPRAWDZIAN
+            <AppText variant="caption" tone="accent" weight="bold">
+              Najbliższy sprawdzian
             </AppText>
-            <AppText variant="heading" numberOfLines={2}>
+            <AppText variant="section" numberOfLines={2}>
               {test.title}
             </AppText>
             <AppText variant="caption" tone="muted">
@@ -139,26 +141,39 @@ export function TodayScreen() {
       <Section title="Do zrobienia">
         {todo.length === 0 ? (
           <Card className="flex-row items-center gap-3">
-            <Ionicons name="checkmark-circle" size={26} color={c.level.ok.fg} />
+            <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: c.level.ok.bg }}>
+              <Ionicons name="checkmark" size={22} color={c.level.ok.fg} />
+            </View>
             <AppText className="flex-1">Nic pilnego. Wszystko pod kontrolą!</AppText>
           </Card>
         ) : (
-          <Card className="gap-0 px-2 py-1">
-            {todo.map((t) => (
-              <Pressable
-                key={t.key}
-                onPress={() => router.push({ pathname: '/subject/[id]', params: { id: String(t.subjectId) } })}
-                accessibilityRole="button"
-                className="min-h-[48px] flex-row items-center gap-3 rounded-xl px-2 active:bg-line dark:active:bg-line-dark"
-              >
-                <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.level[t.level].fg }} />
-                <AppText variant="label" className="flex-1">
-                  {t.text}
-                </AppText>
-                <Ionicons name="chevron-forward" size={18} color={c.muted} />
-              </Pressable>
-            ))}
-          </Card>
+          // karty ostrzeżeń: tło w kolorze statusu + słowny opis statusu
+          <View className="gap-2.5">
+            {todo.map((t) => {
+              const lv = c.level[t.level];
+              return (
+                <Pressable
+                  key={t.key}
+                  onPress={() => router.push({ pathname: '/subject/[id]', params: { id: String(t.subjectId) } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${LEVEL_LABEL[t.level]}: ${t.text}`}
+                  className="min-h-[56px] flex-row items-center gap-3 rounded-item px-4 py-3 active:opacity-80"
+                  style={{ backgroundColor: lv.bg }}
+                >
+                  <View className="h-3 w-3 rounded-full" style={{ backgroundColor: lv.bar }} />
+                  <View className="flex-1 gap-0.5">
+                    <AppText variant="caption" weight="bold" style={{ color: lv.fg }}>
+                      {LEVEL_LABEL[t.level]}
+                    </AppText>
+                    <AppText variant="label" style={{ color: c.dark ? c.ink : '#0F1720' }}>
+                      {t.text}
+                    </AppText>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={lv.fg} />
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </Section>
 
@@ -168,8 +183,8 @@ export function TodayScreen() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View className="gap-2">
-      <AppText variant="heading">{title}</AppText>
+    <View className="gap-2.5">
+      <AppText variant="section">{title}</AppText>
       {children}
     </View>
   );
