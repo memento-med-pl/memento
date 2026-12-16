@@ -114,8 +114,9 @@ describe('summarizeAbsences', () => {
     expect(summarizeAbsences([abs(true)], 3).level).toBe('ok');
   });
 
-  it('limit wykorzystany → uwaga (nawet gdy odrobione)', () => {
-    expect(summarizeAbsences([abs(true), abs(true)], 2).level).toBe('warning');
+  it('limit wykorzystany: uwaga, dopóki coś jest do odrobienia; wszystko odrobione → spokój', () => {
+    expect(summarizeAbsences([abs(true), abs(false)], 2).level).toBe('warning');
+    expect(summarizeAbsences([abs(true), abs(true)], 2).level).toBe('ok');
   });
 
   it('więcej niż limit → zagrożony', () => {

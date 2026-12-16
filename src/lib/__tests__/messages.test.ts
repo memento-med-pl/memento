@@ -60,3 +60,16 @@ describe('Kostek – teksty', () => {
     }
   });
 });
+
+describe('odrobione nieobecności', () => {
+  it('po odrobieniu wszystkich Kostek przestaje ostrzegać', () => {
+    const before = summarizeSubject({ absenceLimit: 2, passPercent: 50 }, [{ madeUp: true }, { madeUp: false }], [a(100)]);
+    expect(subjectLine('Anatomia', before)).toEqual({
+      mood: 'warning',
+      text: 'Limit nieobecności wykorzystany (2 z 2), do odrobienia: 1. Sprawdź zasady odrabiania.',
+    });
+    const after = summarizeSubject({ absenceLimit: 2, passPercent: 50 }, [{ madeUp: true }, { madeUp: true }], [a(100)]);
+    expect(after.level).toBe('ok');
+    expect(subjectLine('Anatomia', after)).toBeNull();
+  });
+});

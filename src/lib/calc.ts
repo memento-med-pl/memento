@@ -249,7 +249,9 @@ export function summarizeAbsences(
 
   let level: Level = 'ok';
   if (count > limit) level = 'danger';
-  else if ((count > 0 && count >= limit) || notMadeUp > 0) level = 'warning';
+  // Wykorzystany limit to ostrzeżenie tylko wtedy, gdy coś zostało do odrobienia.
+  // Wszystko odrobione = spokój.
+  else if (notMadeUp > 0) level = 'warning';
 
   return { count, limit, notMadeUp, left, level };
 }

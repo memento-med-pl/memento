@@ -148,9 +148,8 @@ export function absenceSentence(a: AbsenceSummary): string | null {
   if (a.count > a.limit) {
     return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}. Trzeba porozmawiać z prowadzącym.`;
   }
-  if (a.count > 0 && a.count >= a.limit) {
-    const extra = a.notMadeUp > 0 ? `, do odrobienia: ${a.notMadeUp}` : '';
-    return `Limit nieobecności wykorzystany (${a.count} z ${a.limit})${extra}. Sprawdź zasady odrabiania.`;
+  if (a.count > 0 && a.count >= a.limit && a.notMadeUp > 0) {
+    return `Limit nieobecności wykorzystany (${a.count} z ${a.limit}), do odrobienia: ${a.notMadeUp}. Sprawdź zasady odrabiania.`;
   }
   if (a.notMadeUp > 0) {
     return `Do odrobienia: ${countPl(a.notMadeUp, 'nieobecność', 'nieobecności', 'nieobecności')}.`;
