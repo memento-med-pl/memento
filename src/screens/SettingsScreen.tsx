@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { confirmAsync } from '@/components/ui/confirm';
@@ -17,6 +17,7 @@ import { useAppSettings } from '@/hooks/useAppSettings';
 import { useBackup } from '@/hooks/useBackup';
 import { lastBackupLabel } from '@/lib/backup';
 import { cancelAllReminders } from '@/services/reminders';
+import { useColors } from '@/theme/colors';
 
 export function SettingsScreen() {
   const settings = useAppSettings();
@@ -24,6 +25,7 @@ export function SettingsScreen() {
   const [saved, setSaved] = useState(false);
   const [backupDone, setBackupDone] = useState(false);
   const backup = useBackup();
+  const c = useColors();
 
   useEffect(() => {
     if (settings) setName(settings.userName);
@@ -48,7 +50,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <Screen header={<ScreenHeader title="Ustawienia" backIcon="close" />}>
+    <Screen header={<ScreenHeader large title="Ustawienia" backIcon="close" />}>
       <Card className="gap-3">
         <TextField
           label="Twoje imię"
@@ -68,13 +70,17 @@ export function SettingsScreen() {
           disabled={name.trim() === (settings?.userName ?? '')}
         />
       </Card>
-      <Card className="gap-3">
-        <AppText variant="heading">Kostek</AppText>
-        <AppText variant="caption" tone="muted">
+      {/* Kostek: jedyny ciemny blok na ekranie */}
+      <View className="gap-3 rounded-card p-[18px]" style={{ backgroundColor: c.kostek.panel }}>
+        <AppText variant="section" style={{ color: c.kostek.label }}>
+          Kostek
+        </AppText>
+        <AppText variant="caption" style={{ color: 'rgba(255,255,255,0.82)' }}>
           Kostek odzywa się tylko w ważnych momentach. Możesz go ograniczyć do samej ikony albo wyłączyć – liczby i
           terminy zostaną na ekranach.
         </AppText>
         <SegmentedControl
+          onDark
           value={settings?.kostekMode ?? 'full'}
           onChange={(v) => updateSettings({ kostekMode: v })}
           options={[
@@ -83,9 +89,9 @@ export function SettingsScreen() {
             { value: 'off', label: 'Wyłączony' },
           ]}
         />
-        <AppText variant="caption" tone="muted">
-          Jak Kostek ma się do Ciebie zwracać?
-        </AppText>
+      </View>
+      <Card className="gap-3">
+        <AppText variant="heading">Jak Kostek ma się do Ciebie zwracać?</AppText>
         <SegmentedControl
           value={settings?.addressForm ?? 'f'}
           onChange={(v) => updateSettings({ addressForm: v })}
@@ -97,7 +103,7 @@ export function SettingsScreen() {
       </Card>
       {backup.supported && (
         <Card className="gap-3">
-          <AppText variant="heading">Kopia zapasowa</AppText>
+          <AppText variant="section">Kopia zapasowa</AppText>
           <AppText variant="caption" tone="muted">
             Ostatnia kopia: {lastBackupLabel(settings?.lastBackupAt ?? null)}. Plik .json zachowaj np. w Plikach albo na
             iCloud – wczytasz go nawet na nowym telefonie.
@@ -120,7 +126,7 @@ export function SettingsScreen() {
         </Card>
       )}
       <Card className="gap-3">
-        <AppText variant="heading">Dane</AppText>
+        <AppText variant="section">Dane</AppText>
         <AppText variant="caption" tone="muted">
           {Platform.OS === 'web'
             ? 'Wszystko jest zapisane tylko w tej przeglądarce na tym urządzeniu i działa bez internetu. Na iPhonie dodaj memento do ekranu początkowego (Udostępnij → Do ekranu początkowego) – wtedy Safari nie usunie danych.'
