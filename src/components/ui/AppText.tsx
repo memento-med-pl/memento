@@ -14,7 +14,7 @@ const VARIANT: Record<Variant, { className: string; weight: FontWeightName; spac
   /** tytuł karty */
   heading: { className: 'text-[18px] leading-[24px]', weight: 'displaySemi' },
   /** kluczowa liczba (punkty, nieobecności) */
-  number: { className: 'text-[40px] leading-[44px]', weight: 'display', spacing: -1 },
+  number: { className: 'text-[40px] leading-[46px]', weight: 'number', spacing: -0.5 },
   body: { className: 'text-[16px] leading-[23px]', weight: 'regular' },
   label: { className: 'text-[15px] leading-[21px]', weight: 'semibold' },
   /** etykieta nad wartością, podpis */

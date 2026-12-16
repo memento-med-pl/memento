@@ -52,7 +52,7 @@ export function Stepper({ value, onChange, min = 0, max = 999, step = 1, suffix,
       >
         <Ionicons name="remove" size={26} color={c.accentText} />
       </Pressable>
-      <AppText variant={text} className="min-w-[72px] text-center">
+      <AppText variant={text} weight="number" className="min-w-[72px] text-center">
         {formatNumber(value)}
         {suffix ? <AppText variant="heading" tone="muted">{` ${suffix}`}</AppText> : null}
       </AppText>

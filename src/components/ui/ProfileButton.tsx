@@ -20,7 +20,7 @@ export function ProfileButton() {
       className="h-12 w-12 items-center justify-center rounded-full bg-surface active:opacity-80 dark:bg-surface-dark"
     >
       {initial ? (
-        <AppText variant="heading" weight="display">
+        <AppText variant="heading" weight="number">
           {initial}
         </AppText>
       ) : (

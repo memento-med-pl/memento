@@ -27,7 +27,7 @@ export function CountdownBadge({ date, size = 'normal' }: { date: string; color?
       accessibilityLabel={cd.label}
     >
       {cd.days === 0 ? (
-        <AppText variant={big ? 'section' : 'label'} weight="display" style={{ color: fg }}>
+        <AppText variant={big ? 'section' : 'label'} weight="number" style={{ color: fg }}>
           dziś
         </AppText>
       ) : (
@@ -48,10 +48,10 @@ export function CountdownBadge({ date, size = 'normal' }: { date: string; color?
   );
 }
 
-const WEEKDAY_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
+const MONTH_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 
 /**
- * Kafelek daty: dzień tygodnia (mały) nad dużą liczbą dnia.
+ * Kafelek daty: skrót miesiąca (mały) nad dużą liczbą dnia – żeby 24 grudnia i 24 stycznia się różniły.
  * Najbliższe terminy (do tygodnia) turkusowe – #0E7A72, bo drobny biały tekst; dalsze szare.
  */
 export function DateTile({ date, size = 'normal' }: { date: string; size?: 'normal' | 'large' }) {
@@ -73,7 +73,7 @@ export function DateTile({ date, size = 'normal' }: { date: string; size?: 'norm
         className={big ? '' : 'text-[12px] leading-[15px]'}
         style={{ color: near ? 'rgba(255,255,255,0.9)' : c.muted }}
       >
-        {WEEKDAY_SHORT[d.getDay()]}
+        {MONTH_SHORT[d.getMonth()]}
       </AppText>
       <AppText
         variant="number"

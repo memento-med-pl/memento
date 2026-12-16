@@ -75,14 +75,9 @@ export function TodayScreen() {
       tabs
       header={
         <View className="flex-row items-center justify-between px-[18px] pt-3">
-          <View>
-            <AppText variant="caption" tone="muted">
-              {formatDateWithWeekday(today)}
-            </AppText>
-            <AppText variant="title" accessibilityRole="header">
-              Dziś
-            </AppText>
-          </View>
+          <AppText variant="title" weight="number" accessibilityRole="header">
+            memento
+          </AppText>
           <View className="flex-row items-center gap-2">
             {/* tryb „sama ikona”: Kostek bez dymków, tylko z miną */}
             {settings?.kostekMode === 'icon' && <Kostek mood={line.mood} size={40} framing="bust" />}
@@ -175,7 +170,7 @@ export function TodayScreen() {
                         {card.value}
                       </AppText>
                       {card.of !== null && (
-                        <AppText variant="section" weight="display" style={{ color: lv.fg }}>
+                        <AppText variant="section" weight="number" style={{ color: lv.fg }}>
                           {' '}/ {card.of}
                         </AppText>
                       )}

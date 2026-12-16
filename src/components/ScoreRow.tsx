@@ -154,7 +154,7 @@ export function ScoreRow({
           // obramowanie: błąd – czerwone, fokus – turkus, wpisany wynik – jasny turkus, puste – szare
           onFocus={() => setFocused(true)}
           style={{
-            fontFamily: FONT.display,
+            fontFamily: FONT.number,
             outlineStyle: 'none',
             borderColor: error || failed ? c.level.danger.bar : focused ? c.accent : a.score === null ? c.field : c.accent + '66',
           } as object}

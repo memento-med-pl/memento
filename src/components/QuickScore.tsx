@@ -212,7 +212,7 @@ export function QuickScore({
             onFocus={() => setPointsFocused(true)}
             onBlur={() => setPointsFocused(false)}
             // fokus – turkusowe obramowanie (zamiast obwódki przeglądarki)
-            style={{ fontFamily: FONT.display, borderColor: pointsFocused ? c.accent : c.field, outlineStyle: 'none' } as object}
+            style={{ fontFamily: FONT.number, borderColor: pointsFocused ? c.accent : c.field, outlineStyle: 'none' } as object}
           />
           <AppText variant="label" tone="muted" className="flex-1">
             {item ? `/ ${formatNumber(item.maxPoints)} pkt` : isNew ? `/ ${newMax || '?'} pkt` : ''}

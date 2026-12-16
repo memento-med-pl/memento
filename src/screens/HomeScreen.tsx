@@ -57,7 +57,7 @@ export function HomeScreen() {
         header={
           <View className="flex-row items-center justify-between px-[18px] pt-3">
             <AppText variant="title" accessibilityRole="header">
-              memento
+              Przedmioty
             </AppText>
             <ProfileButton />
           </View>
@@ -72,7 +72,6 @@ export function HomeScreen() {
           subjectName={subjectName}
           onPress={(e) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } })}
         />
-        {items.length > 0 && <AppText variant="section">Przedmioty</AppText>}
 
         {items.map((it, i) => (
           <Animated.View key={it.subject.id} entering={enterUp(i)}>

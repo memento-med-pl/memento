@@ -98,11 +98,11 @@ export function SubjectDetailScreen({ id }: { id: number }) {
 function BigFraction({ value, of }: { value: string; of?: string }) {
   return (
     <View className="flex-row items-baseline">
-      <AppText variant="number" className="text-[44px] leading-[48px]">
+      <AppText variant="number" className="text-[44px] leading-[50px]">
         {value}
       </AppText>
       {of !== undefined && (
-        <AppText variant="section" tone="muted">
+        <AppText variant="section" weight="number" tone="muted">
           {' '}/ {of}
         </AppText>
       )}

@@ -79,7 +79,7 @@ export function MonthCalendar({
                 >
                   <AppText
                     variant="label"
-                    style={{ fontFamily: isSel || isToday ? FONT.display : FONT.semibold, color: isSel ? '#fff' : c.ink }}
+                    style={{ fontFamily: isSel || isToday ? FONT.number : FONT.semibold, color: isSel ? '#fff' : c.ink }}
                   >
                     {Number(iso.slice(8))}
                   </AppText>

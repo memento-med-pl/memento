@@ -19,7 +19,7 @@ export function TimeField({ value, onChange }: { value: string; onChange: (hhmm:
         borderRadius: 16,
         border: `2px solid ${c.field}`,
         fontSize: 18,
-        fontFamily: FONT.display,
+        fontFamily: FONT.number,
         color: c.ink,
         backgroundColor: c.surface,
         colorScheme: c.dark ? 'dark' : 'light',
