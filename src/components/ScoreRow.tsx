@@ -41,6 +41,7 @@ export function ScoreRow({
   const [text, setText] = useState(a.score === null ? '' : formatNumber(a.score));
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   // Gdy wynik zmieni się z zewnątrz, odśwież pole.
   useEffect(() => {
@@ -62,7 +63,7 @@ export function ScoreRow({
   }
 
   const dateLabel = eventDate
-    ? `📅 ${countdown(eventDate).label}`
+    ? countdown(eventDate).label
     : a.score === null && onPressDate
       ? '+ dodaj termin'
       : null;
@@ -121,9 +122,13 @@ export function ScoreRow({
             </AppText>
           )}
           {dateLabel && (
-            <AppText variant="caption" tone={eventDate ? 'muted' : 'accent'}>
-              {dateLabel}
-            </AppText>
+            <View className="flex-row items-center gap-1">
+              {/* ikona kalendarza zamiast emoji */}
+              {eventDate && <Ionicons name="calendar-outline" size={13} color={c.muted} />}
+              <AppText variant="caption" tone={eventDate ? 'muted' : 'accent'}>
+                {dateLabel}
+              </AppText>
+            </View>
           )}
         </Pressable>
         <TextInput
@@ -133,21 +138,26 @@ export function ScoreRow({
             if (error) setError(null);
           }}
           // onBlur działa i w przeglądarce, i na telefonie (onEndEditing – tylko na telefonie)
-          onBlur={commit}
+          onBlur={() => {
+            setFocused(false);
+            commit();
+          }}
           onSubmitEditing={commit}
           keyboardType="decimal-pad"
           returnKeyType="done"
           placeholder="–"
           placeholderTextColor={c.muted}
           accessibilityLabel={grades ? `${a.name}, ocena od 2 do 5` : `${a.name}, wynik na ${formatNumber(a.maxPoints)} punktów`}
-          className={`h-11 w-[60px] rounded-xl border text-center text-[17px] text-ink dark:text-ink-dark ${
-            error || failed
-              ? 'border-danger'
-              : a.score === null
-                ? 'border-line bg-canvas dark:border-line-dark dark:bg-canvas-dark'
-                : 'border-accent/40 bg-accent-soft dark:bg-accent-soft-dark'
+          className={`h-12 w-[64px] rounded-2xl border-2 text-center text-[18px] text-ink dark:text-ink-dark ${
+            a.score === null ? 'bg-canvas dark:bg-canvas-dark' : 'bg-accent-soft dark:bg-accent-soft-dark'
           }`}
-          style={{ fontFamily: FONT.bold }}
+          // obramowanie: błąd – czerwone, fokus – turkus, wpisany wynik – jasny turkus, puste – szare
+          onFocus={() => setFocused(true)}
+          style={{
+            fontFamily: FONT.display,
+            outlineStyle: 'none',
+            borderColor: error || failed ? c.level.danger.bar : focused ? c.accent : a.score === null ? c.field : c.accent + '66',
+          } as object}
         />
         <AppText variant="caption" tone="muted" className={grades ? 'w-[38px]' : 'w-[54px]'}>
           {grades ? 'ocena' : `/ ${formatNumber(a.maxPoints)} pkt`}
@@ -170,7 +180,7 @@ export function ScoreRow({
         </View>
       )}
       {open && (
-        <View className="mb-2 gap-1 rounded-xl bg-canvas px-3 py-1 dark:bg-canvas-dark">
+        <View className="mb-2 gap-1 rounded-2xl bg-canvas px-3 py-1 dark:bg-canvas-dark">
           <SwitchRow
             label="Musi być zaliczone"
             hint={`Bez tego nie zaliczysz przedmiotu (zaliczone ${passRule}).`}

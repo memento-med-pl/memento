@@ -50,7 +50,7 @@ export function Stepper({ value, onChange, min = 0, max = 999, step = 1, suffix,
           value <= min ? 'opacity-40' : ''
         }`}
       >
-        <Ionicons name="remove" size={26} color={c.accent} />
+        <Ionicons name="remove" size={26} color={c.accentText} />
       </Pressable>
       <AppText variant={text} className="min-w-[72px] text-center">
         {formatNumber(value)}
@@ -64,7 +64,7 @@ export function Stepper({ value, onChange, min = 0, max = 999, step = 1, suffix,
           value >= max ? 'opacity-40' : ''
         }`}
       >
-        <Ionicons name="add" size={26} color={c.accent} />
+        <Ionicons name="add" size={26} color={c.accentText} />
       </Pressable>
     </View>
   );

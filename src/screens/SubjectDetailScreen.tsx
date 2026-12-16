@@ -70,7 +70,7 @@ export function SubjectDetailScreen({ id }: { id: number }) {
 
   return (
     <View className="flex-1">
-      <Screen header={<ScreenHeader title={subject.name} right={<View className="pr-3"><StatusPill level={summary.level} /></View>} />}>
+      <Screen header={<ScreenHeader large title={subject.name} right={<StatusPill level={summary.level} />} />}>
         {line && <KostekSays mood={line.mood} text={line.text} size={60} />}
         <Overview summary={summary} />
         <SegmentedControl
@@ -94,77 +94,94 @@ export function SubjectDetailScreen({ id }: { id: number }) {
   );
 }
 
+/** Duża liczba z mniejszym, wyszarzonym mianownikiem, np. 18 / 30. */
+function BigFraction({ value, of }: { value: string; of?: string }) {
+  return (
+    <View className="flex-row items-baseline">
+      <AppText variant="number" className="text-[44px] leading-[48px]">
+        {value}
+      </AppText>
+      {of !== undefined && (
+        <AppText variant="section" tone="muted">
+          {' '}/ {of}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
 function Overview({ summary }: { summary: SubjectSummary }) {
   const c = useColors();
   const { points: p, grades: g, absences: a } = summary;
-  const scoreColor =
+  const scoreLevel =
     summary.scoreStatus === 'impossible' || summary.scoreStatus === 'danger'
-      ? c.level.danger.fg
+      ? 'danger'
       : summary.scoreStatus === 'warning'
-        ? c.level.warning.fg
-        : c.level.ok.fg;
+        ? 'warning'
+        : 'ok';
+  const required =
+    summary.required.failed.length > 0 || summary.required.pending.length > 0 ? (
+      <AppText
+        variant="caption"
+        style={{ color: summary.required.failed.length > 0 ? c.level.danger.fg : c.muted }}
+      >
+        {summary.required.failed.length > 0
+          ? `Do poprawy: ${summary.required.failed.join(', ')}`
+          : `Obowiązkowe przed nami: ${summary.required.pending.join(', ')}`}
+      </AppText>
+    ) : null;
   return (
-    <Card className="gap-4">
-      <View className="gap-1.5">
-        <View className="flex-row justify-between">
-          <AppText variant="label">Nieobecności</AppText>
-          <AppText variant="label">
-            {a.count} / {a.limit}
-          </AppText>
-        </View>
-        <ProgressBar
-          value={a.limit > 0 ? a.count / a.limit : a.count > 0 ? 1 : 0}
-          color={c.level[a.level].fg}
-          accessibilityLabel={`Nieobecności ${a.count} z ${a.limit}`}
-        />
-      </View>
+    <>
       {summary.mode === 'grades' && g.status !== 'none' && (
-        <View className="gap-1.5">
-          <View className="flex-row justify-between">
-            <AppText variant="label">Średnia ocen</AppText>
-            <AppText variant="label">{g.average !== null ? formatNumber(g.average) : '–'}</AppText>
-          </View>
+        <Card className="gap-2">
+          <AppText variant="caption" tone="muted">
+            Średnia ocen
+          </AppText>
+          <BigFraction value={g.average !== null ? formatNumber(g.average) : '–'} />
           <ProgressBar
             value={g.average !== null ? gradeFraction(g.average) : 0}
             marker={gradeFraction(g.target)}
-            color={scoreColor}
+            color={c.level[scoreLevel].bar}
             accessibilityLabel={`Średnia ${g.average !== null ? formatNumber(g.average) : 'brak'}, potrzeba ${formatNumber(g.target)}`}
           />
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" style={{ color: c.level[scoreLevel].fg }}>
             Potrzeba: {formatNumber(g.target)} · ocen wpisanych {g.gradedCount} z {g.count}
           </AppText>
-        </View>
+          {required}
+        </Card>
       )}
       {summary.mode === 'points' && p.status !== 'none' && (
-        <View className="gap-1.5">
-          <View className="flex-row justify-between">
-            <AppText variant="label">Punkty</AppText>
-            <AppText variant="label">
-              {formatNumber(p.earned)} / {formatNumber(p.total)}
-            </AppText>
-          </View>
+        <Card className="gap-2">
+          <AppText variant="caption" tone="muted">
+            Punkty
+          </AppText>
+          <BigFraction value={formatNumber(p.earned)} of={formatNumber(p.total)} />
           <ProgressBar
             value={p.earned / p.total}
             marker={p.threshold / p.total}
-            color={scoreColor}
+            color={c.level[scoreLevel].bar}
             accessibilityLabel={`Punkty ${formatNumber(p.earned)} z ${formatNumber(p.total)}`}
           />
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" style={{ color: c.level[scoreLevel].fg }}>
             Próg: {formatNumber(p.threshold)} pkt · do zdobycia jeszcze {formatNumber(p.remaining)} pkt
           </AppText>
-        </View>
+          {required}
+        </Card>
       )}
-      {(summary.required.failed.length > 0 || summary.required.pending.length > 0) && (
-        <AppText
-          variant="caption"
-          style={{ color: summary.required.failed.length > 0 ? c.level.danger.fg : c.muted }}
-        >
-          {summary.required.failed.length > 0
-            ? `Do poprawy: ${summary.required.failed.join(', ')}`
-            : `Obowiązkowe przed nami: ${summary.required.pending.join(', ')}`}
+      <Card className="gap-2">
+        <AppText variant="caption" tone="muted">
+          Nieobecności
         </AppText>
-      )}
-    </Card>
+        <BigFraction value={String(a.count)} of={String(a.limit)} />
+        <ProgressBar
+          value={a.limit > 0 ? a.count / a.limit : a.count > 0 ? 1 : 0}
+          color={c.level[a.level].bar}
+          accessibilityLabel={`Nieobecności ${a.count} z ${a.limit}`}
+        />
+        {/* gdy nie ma punktów ani ocen, informacja o obowiązkowych zostaje tutaj */}
+        {!((summary.mode === 'grades' && g.status !== 'none') || (summary.mode === 'points' && p.status !== 'none')) && required}
+      </Card>
+    </>
   );
 }
 
@@ -213,7 +230,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
       )}
 
       {subject.absences.map((a) => (
-        <Card key={a.id} className="flex-row items-center gap-2 py-2 pl-2 pr-1">
+        <Card key={a.id} className="flex-row items-center gap-2 rounded-item py-2 pl-2 pr-1">
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: a.madeUp }}
@@ -224,7 +241,7 @@ function AbsencesTab({ subject, snack }: { subject: SubjectWithData; snack: Retu
             <Ionicons
               name={a.madeUp ? 'checkmark-circle' : 'ellipse-outline'}
               size={28}
-              color={a.madeUp ? c.level.ok.fg : c.muted}
+              color={a.madeUp ? c.level.ok.bar : c.muted}
             />
             <View className="flex-1">
               <AppText variant="label">{formatDateWithWeekday(a.date)}</AppText>
@@ -304,10 +321,10 @@ function PointsTab({ subject, snack }: { subject: SubjectWithData; snack: Return
             : 'brak ocen'
           : `${formatNumber(earned)} / ${formatNumber(max)} pkt`;
         return (
-          <Card key={category} className="gap-1 px-3">
+          <Card key={category} className="gap-1 px-4">
             <View className="flex-row items-center justify-between px-1 pb-1">
               <AppText variant="heading">{category}</AppText>
-              <AppText variant="caption" tone="muted">
+              <AppText variant="caption" weight="bold" tone="muted">
                 {header}
               </AppText>
             </View>
