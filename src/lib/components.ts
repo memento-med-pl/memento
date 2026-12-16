@@ -20,16 +20,72 @@ export const COMPONENT_PRESETS: PointComponent[] = [
   { category: 'Egzamin', itemName: 'Egzamin', count: 1, pointsEach: 50 },
 ];
 
-export const SUBJECT_SUGGESTIONS = [
-  'Anatomia',
-  'Histologia',
-  'Biochemia',
-  'Chemia medyczna',
-  'Biofizyka',
-  'Biologia molekularna',
-  'Fizjologia',
-  'Łacina',
+/** Podpowiedzi przedmiotów (kierunek lekarski), pogrupowane według lat. Można też wpisać własny. */
+export const SUBJECT_GROUPS: { label: string; subjects: string[] }[] = [
+  {
+    label: '1. rok',
+    subjects: [
+      'Anatomia',
+      'Histologia',
+      'Biochemia',
+      'Chemia medyczna',
+      'Biofizyka',
+      'Biologia molekularna',
+      'Fizjologia',
+      'Łacina',
+      'Genetyka',
+      'Biostatystyka',
+      'Pierwsza pomoc',
+      'Psychologia lekarska',
+      'Socjologia medycyny',
+      'Historia medycyny',
+      'Etyka lekarska',
+      'Język angielski',
+      'Wychowanie fizyczne',
+    ],
+  },
+  {
+    label: '2.–3. rok',
+    subjects: [
+      'Mikrobiologia',
+      'Immunologia',
+      'Patomorfologia',
+      'Patofizjologia',
+      'Farmakologia',
+      'Parazytologia',
+      'Diagnostyka laboratoryjna',
+      'Higiena i epidemiologia',
+      'Propedeutyka interny',
+      'Propedeutyka pediatrii',
+      'Radiologia',
+      'Komunikacja z pacjentem',
+    ],
+  },
+  {
+    label: 'Kliniczne',
+    subjects: [
+      'Choroby wewnętrzne',
+      'Chirurgia',
+      'Pediatria',
+      'Ginekologia i położnictwo',
+      'Neurologia',
+      'Psychiatria',
+      'Dermatologia',
+      'Okulistyka',
+      'Otolaryngologia',
+      'Kardiologia',
+      'Anestezjologia',
+      'Ortopedia',
+      'Medycyna ratunkowa',
+      'Medycyna rodzinna',
+      'Medycyna sądowa',
+      'Onkologia',
+      'Zdrowie publiczne',
+    ],
+  },
 ];
+
+export const SUBJECT_SUGGESTIONS = SUBJECT_GROUPS.flatMap((g) => g.subjects);
 
 export type AssessmentDraft = {
   category: string;

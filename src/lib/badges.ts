@@ -6,7 +6,7 @@ import { addDays, todayISO } from './dates';
 import { pluralPl } from './plural';
 import type { Absence, Assessment, Subject } from './types';
 
-export type Accessory = 'bowtie' | 'glasses' | 'surgical-cap' | 'grad-cap' | 'crown';
+export type Accessory = 'bowtie' | 'glasses' | 'surgical-cap' | 'crown';
 
 export type BadgeId =
   | 'first-subject'
@@ -31,7 +31,6 @@ export const ACCESSORY_NAME: Record<Accessory, string> = {
   bowtie: 'muszka',
   glasses: 'okulary',
   'surgical-cap': 'czepek chirurgiczny',
-  'grad-cap': 'biret absolwenta',
   crown: 'korona',
 };
 
@@ -40,7 +39,6 @@ export const ACCESSORY_ACC: Record<Accessory, string> = {
   bowtie: 'muszkę',
   glasses: 'okulary',
   'surgical-cap': 'czepek chirurgiczny',
-  'grad-cap': 'biret',
   crown: 'koronę',
 };
 
@@ -51,7 +49,7 @@ export const BADGES: Badge[] = [
   { id: 'first-five', emoji: '⭐', title: 'Pierwsza piątka', how: 'Dostań 5 (albo co najmniej 90% punktów).', accessory: 'bowtie' },
   { id: 'great-three', emoji: '🔥', title: 'Trzy razy świetnie', how: 'Zdobądź trzy wyniki co najmniej 4 (albo 80% punktów).', accessory: 'crown' },
   { id: 'retake-hero', emoji: '💪', title: 'Nie poddaję się', how: 'Zalicz coś na poprawce.', accessory: 'surgical-cap' },
-  { id: 'passed-subject', emoji: '🎓', title: 'Zaliczone!', how: 'Zalicz cały przedmiot.', accessory: 'grad-cap' },
+  { id: 'passed-subject', emoji: '🎓', title: 'Zaliczone!', how: 'Zalicz cały przedmiot.' },
   { id: 'no-absence-week', emoji: '🌞', title: 'Tydzień obecności', how: 'Przez 7 dni bez żadnej nieobecności.' },
 ];
 

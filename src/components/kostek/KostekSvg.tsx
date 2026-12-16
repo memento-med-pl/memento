@@ -177,16 +177,6 @@ function Hat({ accessory }: { accessory?: Accessory | null }) {
           ))}
         </G>
       );
-    case 'grad-cap':
-      return (
-        <G>
-          <Path d="M43 12 L43 19 Q60 25 77 19 L77 12 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} />
-          <Path d="M28 9 L60 0.5 L92 9 L60 17.5 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.2} strokeLinejoin="round" />
-          <Path d="M60 9 L86 11 L87 23" stroke="#FFC542" strokeWidth={1.6} fill="none" strokeLinecap="round" />
-          <Circle cx={60} cy={9} r={1.6} fill="#FFC542" />
-          <Path d="M85.5 22 L88.5 22 L89 27 L85 27 Z" fill="#FFC542" />
-        </G>
-      );
     case 'crown':
       return (
         <G>

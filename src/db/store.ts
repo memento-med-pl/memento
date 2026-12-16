@@ -19,7 +19,12 @@ export function normalize(raw: Partial<AppData>): AppData {
     ...base,
     ...raw,
     schemaVersion: SCHEMA_VERSION,
-    settings: { ...base.settings, ...(raw.settings ?? {}) },
+    settings: {
+      ...base.settings,
+      ...(raw.settings ?? {}),
+      // biret został usunięty z dodatków Kostka
+      kostekAccessory: raw.settings?.kostekAccessory === 'grad-cap' ? null : (raw.settings?.kostekAccessory ?? null),
+    },
     // Starsze dane nie mają trybu ocen ani „musi być zaliczone” – uzupełniamy domyślne.
     subjects: (raw.subjects ?? []).map((s) => ({ ...s, gradingMode: s.gradingMode ?? 'points', passGrade: s.passGrade ?? PASS_GRADE })),
     absences: raw.absences ?? [],

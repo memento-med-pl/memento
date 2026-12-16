@@ -22,6 +22,7 @@ import { useAppSettings } from '@/hooks/useAppSettings';
 import { formatNumber } from '@/lib/calc';
 import {
   COMPONENT_PRESETS,
+  SUBJECT_GROUPS,
   SUBJECT_SUGGESTIONS,
   componentTotal,
   expandComponents,
@@ -30,6 +31,7 @@ import {
 import type { KostekMood } from '@/lib/messages';
 import { countPl } from '@/lib/plural';
 import { MAX_GRADE, PASS_GRADE, type GradingMode } from '@/lib/types';
+import { useColors } from '@/theme/colors';
 import { enterUp } from '@/theme/motion';
 
 const STEPS = ['name', 'limit', 'threshold', 'points', 'summary'] as const;
@@ -37,6 +39,7 @@ type Step = (typeof STEPS)[number];
 
 export function SubjectWizardScreen() {
   const settings = useAppSettings();
+  const colors = useColors();
   const { data: existing } = useLiveQuery(listSubjectsWithData);
 
   const [stepIndex, setStepIndex] = useState(0);
@@ -58,7 +61,12 @@ export function SubjectWizardScreen() {
   const itemCount = components.reduce((n, c) => n + c.count, 0);
 
   const existingNames = new Set((existing ?? []).map((s) => s.name.toLowerCase()));
-  const suggestions = SUBJECT_SUGGESTIONS.filter((s) => !existingNames.has(s.toLowerCase()));
+  const [group, setGroup] = useState(SUBJECT_GROUPS[0].label);
+  const suggestions = (SUBJECT_GROUPS.find((g) => g.label === group)?.subjects ?? []).filter(
+    (s) => !existingNames.has(s.toLowerCase()),
+  );
+  const isCustom = subject.length > 0 && !SUBJECT_SUGGESTIONS.some((s) => s.toLowerCase() === subject.toLowerCase());
+  const duplicate = subject.length > 0 && existingNames.has(subject.toLowerCase());
 
   const goBack = () => (stepIndex === 0 ? router.back() : setStepIndex(stepIndex - 1));
   const goNext = () => setStepIndex(Math.min(STEPS.length - 1, stepIndex + 1));
@@ -93,7 +101,7 @@ export function SubjectWizardScreen() {
   let text = '';
   switch (step) {
     case 'name':
-      text = userName ? `${userName}, jaki przedmiot dodajemy?` : 'Jaki przedmiot dodajemy?';
+      text = `${userName ? `${userName}, jaki` : 'Jaki'} przedmiot dodajemy? Wpisz dowolną nazwę albo wybierz z podpowiedzi.`;
       break;
     case 'limit':
       text = `Ile nieobecności można mieć na zajęciach z przedmiotu ${subject}? Zwykle jest to w regulaminie.`;
@@ -122,7 +130,7 @@ export function SubjectWizardScreen() {
       break;
   }
 
-  const nextDisabled = step === 'name' && subject.length === 0;
+  const nextDisabled = step === 'name' && (subject.length === 0 || duplicate);
 
   return (
     <Screen
@@ -159,26 +167,40 @@ export function SubjectWizardScreen() {
         {step === 'name' && (
           <>
             <TextField
-              label="Nazwa przedmiotu"
-              placeholder="np. Anatomia"
+              label="Nazwa przedmiotu – dowolna"
+              placeholder="Wpisz, np. Embriologia"
               value={name}
               onChangeText={setName}
               autoCapitalize="sentences"
               returnKeyType="next"
-              onSubmitEditing={() => subject && goNext()}
+              onSubmitEditing={() => subject && !duplicate && goNext()}
               maxLength={40}
+              error={duplicate ? 'taki przedmiot już jest' : null}
+            />
+            {duplicate ? (
+              <AppText variant="caption" style={{ color: colors.level.danger.fg }}>
+                Masz już przedmiot „{subject}”. Wpisz inną nazwę.
+              </AppText>
+            ) : isCustom ? (
+              <AppText variant="caption" tone="accent" weight="bold">
+                ✓ Dodasz własny przedmiot: „{subject}”
+              </AppText>
+            ) : null}
+            <AppText variant="label" tone="muted">
+              Podpowiedzi
+            </AppText>
+            <SegmentedControl
+              value={group}
+              onChange={setGroup}
+              options={SUBJECT_GROUPS.map((g) => ({ value: g.label, label: g.label }))}
             />
             <View className="flex-row flex-wrap gap-2">
               {suggestions.map((s) => (
-                <Chip
-                  key={s}
-                  label={s}
-                  selected={subject === s}
-                  onPress={() => {
-                    setName(s);
-                  }}
-                />
+                <Chip key={s} label={s} selected={subject === s} onPress={() => setName(s)} />
               ))}
+              {suggestions.length === 0 && (
+                <AppText tone="muted">Wszystkie z tej grupy już masz.</AppText>
+              )}
             </View>
           </>
         )}
