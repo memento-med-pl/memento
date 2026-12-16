@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/theme/colors';
@@ -55,7 +57,42 @@ export default function TabsLayout() {
         name="home"
         options={{
           title: 'Przedmioty',
-          tabBarIcon: ({ color }) => <Ionicons name="school-outline" size={22} color={color as string} />,
+          tabBarIcon: ({ color }) => <Ionicons name="book-outline" size={22} color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
+        name="add"
+        options={{
+          title: 'Dodaj',
+          tabBarLabel: () => null,
+          tabBarAccessibilityLabel: 'Dodaj termin',
+          // turkusowy kwadrat 54 px z zaokrągleniem 20
+          tabBarButton: ({ onPress, accessibilityLabel }) => (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityLabel={accessibilityLabel ?? 'Dodaj termin'}
+                style={({ pressed }) => ({
+                  width: 54,
+                  height: 54,
+                  borderRadius: 20,
+                  backgroundColor: c.accent,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Ionicons name="add" size={30} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          ),
+        }}
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/event/new');
+          },
         }}
       />
       <Tabs.Screen
@@ -63,6 +100,19 @@ export default function TabsLayout() {
         options={{
           title: 'Kalendarz',
           tabBarIcon: ({ color }) => <Ionicons name="calendar-outline" size={22} color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: 'Ustawienia',
+          tabBarIcon: ({ color }) => <Ionicons name="options-outline" size={22} color={color as string} />,
+        }}
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/settings');
+          },
         }}
       />
     </Tabs>

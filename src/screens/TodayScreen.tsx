@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { CountdownBadge, EventRow } from '@/components/calendar/EventRow';
+import { DateTile, EventRow } from '@/components/calendar/EventRow';
 import { Kostek } from '@/components/kostek/Kostek';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
@@ -18,11 +18,12 @@ import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useVoice } from '@/hooks/useVoice';
-import { summarizeSubject } from '@/lib/calc';
+import { effectiveScore, formatNumber, retakePending, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
 import { LEVEL_LABEL } from '@/lib/messages';
-import { todayLine, todoItems } from '@/lib/today';
+import { todayLine, todoItems, type TodoItem } from '@/lib/today';
+import type { Assessment } from '@/lib/types';
 import { useColors } from '@/theme/colors';
 
 export function TodayScreen() {
@@ -64,6 +65,7 @@ export function TodayScreen() {
     subjectName,
     subjects: { count: summaries.length, allPassed: summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok') },
   });
+  const initial = settings?.userName?.trim().charAt(0).toUpperCase() ?? '';
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
   return (
@@ -79,10 +81,24 @@ export function TodayScreen() {
               Dziś
             </AppText>
           </View>
-          <View className="flex-row items-center">
+          <View className="flex-row items-center gap-2">
             {/* tryb „sama ikona”: Kostek bez dymków, tylko z miną */}
             {settings?.kostekMode === 'icon' && <Kostek mood={line.mood} size={40} framing="bust" />}
-            <IconButton icon="settings-outline" label="Ustawienia" tone="muted" onPress={() => router.push('/settings')} />
+            {/* kółko z inicjałem – otwiera Ustawienia (jak dawniej zębatka) */}
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Ustawienia"
+              className="h-12 w-12 items-center justify-center rounded-full bg-surface active:opacity-80 dark:bg-surface-dark"
+            >
+              {initial ? (
+                <AppText variant="heading" weight="display">
+                  {initial}
+                </AppText>
+              ) : (
+                <Ionicons name="settings-outline" size={22} color={c.ink} />
+              )}
+            </Pressable>
           </View>
         </View>
       }
@@ -96,10 +112,10 @@ export function TodayScreen() {
           accessibilityLabel={`Najbliższy sprawdzian: ${test.title}, ${countdown(test.date).label}`}
           className="flex-row items-center gap-4 rounded-card bg-surface p-[18px] active:opacity-80 dark:bg-surface-dark"
         >
-          <CountdownBadge date={test.date} color={EVENT_TYPES[test.type].color} size="large" />
-          <View className="flex-1 gap-1">
-            <AppText variant="caption" tone="accent" weight="bold">
-              Najbliższy sprawdzian
+          <DateTile date={test.date} size="large" />
+          <View className="flex-1 gap-0.5">
+            <AppText variant="caption" tone="muted">
+              Najbliższy sprawdzian · {countdown(test.date).label}
             </AppText>
             <AppText variant="section" numberOfLines={2}>
               {test.title}
@@ -147,29 +163,42 @@ export function TodayScreen() {
             <AppText className="flex-1">Nic pilnego. Wszystko pod kontrolą!</AppText>
           </Card>
         ) : (
-          // karty ostrzeżeń: tło w kolorze statusu + słowny opis statusu
-          <View className="gap-2.5">
-            {todo.map((t) => {
+          // karty ostrzeżeń: tło w kolorze statusu, duża liczba, przedmiot, krótki opis + słowny status
+          <View className="flex-row flex-wrap gap-3">
+            {todo.map((t, i) => {
               const lv = c.level[t.level];
+              const card = warningCard(t, summaries.find((x) => x.id === t.subjectId));
+              const wide = todo.length % 2 === 1 && i === todo.length - 1;
               return (
                 <Pressable
                   key={t.key}
                   onPress={() => router.push({ pathname: '/subject/[id]', params: { id: String(t.subjectId) } })}
                   accessibilityRole="button"
                   accessibilityLabel={`${LEVEL_LABEL[t.level]}: ${t.text}`}
-                  className="min-h-[56px] flex-row items-center gap-3 rounded-item px-4 py-3 active:opacity-80"
-                  style={{ backgroundColor: lv.bg }}
+                  className="gap-1 rounded-[24px] p-4 active:opacity-80"
+                  style={{ backgroundColor: lv.bg, flexBasis: wide ? '100%' : '47%', flexGrow: 1 }}
                 >
-                  <View className="h-3 w-3 rounded-full" style={{ backgroundColor: lv.bar }} />
-                  <View className="flex-1 gap-0.5">
-                    <AppText variant="caption" weight="bold" style={{ color: lv.fg }}>
-                      {LEVEL_LABEL[t.level]}
-                    </AppText>
-                    <AppText variant="label" style={{ color: c.dark ? c.ink : '#0F1720' }}>
-                      {t.text}
-                    </AppText>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={lv.fg} />
+                  <AppText variant="caption" weight="bold" style={{ color: lv.fg }}>
+                    {card.label} · {LEVEL_LABEL[t.level]}
+                  </AppText>
+                  {card.value !== null && (
+                    <View className="flex-row items-baseline">
+                      <AppText variant="number" style={{ color: c.ink }}>
+                        {card.value}
+                      </AppText>
+                      {card.of !== null && (
+                        <AppText variant="section" weight="display" style={{ color: lv.fg }}>
+                          {' '}/ {card.of}
+                        </AppText>
+                      )}
+                    </View>
+                  )}
+                  <AppText variant="label" weight="bold" style={{ color: c.ink }}>
+                    {card.subject}
+                  </AppText>
+                  <AppText variant="caption" style={{ color: lv.fg }}>
+                    {card.detail}
+                  </AppText>
                 </Pressable>
               );
             })}
@@ -179,6 +208,36 @@ export function TodayScreen() {
 
     </Screen>
   );
+}
+
+type Summ = { id: number; name: string; assessments: Assessment[]; summary: SubjectSummary };
+
+/**
+ * Jak pokazać sprawę z listy „Do zrobienia” na karcie ostrzeżenia: etykieta, duża liczba
+ * i krótki opis. Tylko prezentacja – liczby pochodzą z istniejącego podsumowania przedmiotu,
+ * a opis to dotychczasowy tekst sprawy (bez nazwy przedmiotu, która jest osobno).
+ */
+function warningCard(t: TodoItem, s: Summ | undefined) {
+  const subject = s?.name ?? '';
+  const prefix = `${subject}: `;
+  const detail = t.text.startsWith(prefix) ? t.text.slice(prefix.length) : t.text;
+  const kind = t.key.slice(String(t.subjectId).length + 1);
+  const base = { subject, detail: detail.charAt(0).toUpperCase() + detail.slice(1) };
+  if (!s) return { ...base, label: 'Sprawa', value: null, of: null };
+  const sum = s.summary;
+  if (kind.startsWith('abs')) {
+    return { ...base, label: 'Nieobecności', value: String(sum.absences.count), of: String(sum.absences.limit) };
+  }
+  if (kind === 'score') {
+    return sum.mode === 'grades'
+      ? { ...base, label: 'Średnia', value: sum.grades.average !== null ? formatNumber(sum.grades.average) : '–', of: formatNumber(sum.grades.target) }
+      : { ...base, label: 'Punkty', value: formatNumber(sum.points.earned), of: formatNumber(sum.points.total) };
+  }
+  if (kind.startsWith('retake')) {
+    const a = s.assessments.find((x) => `retake-${x.id}` === kind && retakePending(x));
+    return { ...base, label: 'Poprawka', value: a ? formatNumber(effectiveScore(a) ?? 0) : null, of: a ? formatNumber(a.maxPoints) : null };
+  }
+  return { ...base, label: 'Do poprawy', value: null, of: null };
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

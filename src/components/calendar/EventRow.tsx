@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
-import { relativeDay } from '@/lib/dates';
+import { formatDateWithWeekday, parseISODate, relativeDay } from '@/lib/dates';
 import { EVENT_TYPES, countdown, type CalendarEvent } from '@/lib/events';
 import { useColors } from '@/theme/colors';
 
@@ -44,6 +44,39 @@ export function CountdownBadge({ date, size = 'normal' }: { date: string; color?
           </AppText>
         </>
       )}
+    </View>
+  );
+}
+
+const WEEKDAY_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
+
+/**
+ * Kafelek daty: dzień tygodnia (mały) nad dużą liczbą dnia.
+ * Najbliższe terminy (do tygodnia) turkusowe – #0E7A72, bo drobny biały tekst; dalsze szare.
+ */
+export function DateTile({ date, size = 'normal' }: { date: string; size?: 'normal' | 'large' }) {
+  const c = useColors();
+  const cd = countdown(date);
+  const d = parseISODate(date);
+  const near = cd.days >= 0 && cd.days <= 7;
+  const big = size === 'large';
+  return (
+    <View
+      className={`items-center justify-center ${big ? 'h-[72px] w-[72px] rounded-[22px]' : 'h-[56px] w-[56px] rounded-[18px]'}`}
+      style={{ backgroundColor: near ? c.accentStrong : c.field }}
+      accessible
+      accessibilityLabel={`${formatDateWithWeekday(date)}, ${cd.label}`}
+    >
+      <AppText variant="caption" weight="bold" style={{ color: near ? 'rgba(255,255,255,0.9)' : c.muted }}>
+        {WEEKDAY_SHORT[d.getDay()]}
+      </AppText>
+      <AppText
+        variant="number"
+        className={big ? 'text-[30px] leading-[32px]' : 'text-[24px] leading-[26px]'}
+        style={{ color: near ? '#FFFFFF' : c.ink }}
+      >
+        {d.getDate()}
+      </AppText>
     </View>
   );
 }
