@@ -1,7 +1,7 @@
 // Kostek – ilustracja SVG (oryginalny projekt): słodki szkielecik-student medycyny
-// w białym fartuchu, z turkusowym stetoskopem. Duża okrągła czaszka ze szwami,
-// duże błyszczące oczy, rumieńce, gruby ciemny kontur. Pod rozpiętym fartuchem
-// widać żebra, kręgosłup i miednicę.
+// w rozpiętym białym fartuchu z podwiniętymi rękawami i z turkusowym stetoskopem.
+// Duża okrągła czaszka z delikatnymi szwami, duże okrągłe oczodoły z błyskiem,
+// rumieńce, ciemny kontur. Pod fartuchem: mostek, żebra, kręgosłup i miednica.
 //
 // Ten plik to tylko „renderer” – rysuje jedną klatkę. Ruch (mruganie, machanie)
 // steruje Kostek.tsx przez propsy `blink` i `wiggle`. Żeby podmienić na Rive,
@@ -29,31 +29,33 @@ export type KostekRendererProps = {
 
 export const VIEW_HEIGHT: Record<KostekFraming, number> = { full: 182, bust: 118 };
 
-const BONE = '#FBF3E4';
-const BONE_SHADE = '#EBDCC2';
-const OUTLINE = '#2B2530';
-const SOCKET = '#221D27';
-const BLUSH = '#FF8FA3';
-const TONGUE = '#FF7A90';
+const BONE = '#F4E8D6';
+const BONE_SHADE = '#E4D3BA';
+const BONE_LINE = '#CDB894';
+const OUTLINE = '#2C2729';
+const SOCKET = '#1F1A1D';
+const BLUSH = '#F59A9A';
+const TONGUE = '#F27D86';
 const COAT = '#FFFFFF';
-const COAT_SHADE = '#DDE5EA';
-const INSIDE = '#35454D';
+const COAT_SHADE = '#E2E8EB';
+const LINING = '#2F4A4C';
 const TUBE = '#17A398';
 const TUBE_DARK = '#0E7A72';
-const METAL = '#D5DAE3';
-const BURST = '#FF5A5F';
+const METAL = '#CDD3DA';
+const ACCENT = '#FF7A6B';
 
-const LINE = 2.4;
+const LINE = 2.2;
 
 type Pt = [number, number];
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
-/** Kierunek kości: kąt od pionu w dół, dodatni = na zewnątrz ciała. */
+/** Kierunek: kąt od pionu w dół, dodatni = na zewnątrz ciała. */
 const dirOf = (side: -1 | 1, deg: number): Pt => [side * Math.sin(rad(deg)), Math.cos(rad(deg))];
 const move = (p: Pt, d: Pt, len: number): Pt => [p[0] + d[0] * len, p[1] + d[1] * len];
+const line = (a: Pt, b: Pt) => `M${a[0]} ${a[1]} L${b[0]} ${b[1]}`;
 
 /** Kreska z konturem (kość, rurka, rękaw). */
-function Stroke({ d, color, width, outline = 2.4 }: { d: string; color: string; width: number; outline?: number }) {
+function Stroke({ d, color, width, outline = LINE }: { d: string; color: string; width: number; outline?: number }) {
   return (
     <G>
       <Path d={d} stroke={OUTLINE} strokeWidth={width + outline * 2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -62,166 +64,93 @@ function Stroke({ d, color, width, outline = 2.4 }: { d: string; color: string; 
   );
 }
 
-const rot = (d: Pt, deg: number): Pt => {
-  const c = Math.cos(rad(deg));
-  const n = Math.sin(rad(deg));
-  return [d[0] * c - d[1] * n, d[0] * n + d[1] * c];
-};
-
-/** Paliczek / mała kość: kreska z konturem. */
-function Seg({ a, b, w = 1.5 }: { a: Pt; b: Pt; w?: number }) {
-  return <Stroke d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} color={BONE} width={w} outline={0.85} />;
-}
-
-/** Staw – małe kółko na połączeniu kości. */
-function Joint({ at, r = 1 }: { at: Pt; r?: number }) {
-  return <Circle cx={at[0]} cy={at[1]} r={r} fill={BONE} stroke={OUTLINE} strokeWidth={0.75} />;
-}
-
-/** Łańcuch kości o podanych długościach – zwraca kości i stawy (palec). */
-function Chain({ from, dir, lens, w = 1.5, bend = 0 }: { from: Pt; dir: Pt; lens: number[]; w?: number; bend?: number }) {
-  const parts = [];
-  const joints = [];
-  let p = from;
-  let d = dir;
-  for (let i = 0; i < lens.length; i++) {
-    const q = move(p, d, lens[i]);
-    parts.push(<Seg key={`s${i}`} a={p} b={q} w={w * (1 - i * 0.12)} />);
-    if (i < lens.length - 1) joints.push(<Joint key={`j${i}`} at={q} r={w * 0.62} />);
-    p = q;
-    d = rot(d, bend);
-  }
+/** Kość z kulistymi nasadami na obu końcach. */
+function Bone({ a, b, w = 3, knob = 1.35 }: { a: Pt; b: Pt; w?: number; knob?: number }) {
   return (
     <G>
-      {parts}
-      {joints}
+      <Stroke d={line(a, b)} color={BONE} width={w} outline={1.4} />
+      <Circle cx={a[0]} cy={a[1]} r={w * 0.5 * knob} fill={BONE} stroke={OUTLINE} strokeWidth={1.4} />
+      <Circle cx={b[0]} cy={b[1]} r={w * 0.5 * knob} fill={BONE} stroke={OUTLINE} strokeWidth={1.4} />
     </G>
   );
 }
 
-type HandPose = 'open' | 'point' | 'grip';
+type HandPose = 'open' | 'fist' | 'point';
 
-/**
- * Kościana dłoń jak w atlasie: kość promieniowa i łokciowa, nadgarstek (kości nadgarstka),
- * 5 kości śródręcza i paliczki – kciuk ma 2 paliczki, pozostałe palce po 3.
- * `dir` – kierunek palców, `thumb` – po której stronie (±1) jest kciuk.
- */
+/** Kreskówkowa kościana dłoń: śródręcze + 4 palce i kciuk (albo pięść / wskazujący palec). */
 function Hand({ wrist, dir, thumb, pose = 'open' }: { wrist: Pt; dir: Pt; thumb: 1 | -1; pose?: HandPose }) {
-  const k = 1.55; // chibi – dłonie trochę większe niż w atlasie
-  const p: Pt = [-dir[1] * thumb, dir[0] * thumb];
-  const carpus = move(wrist, dir, 2.2 * k);
-  // palec wskazujący, środkowy, serdeczny, mały (od strony kciuka)
-  const fingers = [
-    { off: 1.95, meta: 3.3, ph: [2.3, 1.5, 1.1], fan: 7 },
-    { off: 0.65, meta: 3.5, ph: [2.5, 1.65, 1.15], fan: 2 },
-    { off: -0.65, meta: 3.3, ph: [2.3, 1.55, 1.1], fan: -3 },
-    { off: -1.95, meta: 2.9, ph: [1.8, 1.2, 0.95], fan: -9 },
-  ];
+  const palm = move(wrist, dir, 3.2);
+  const side: Pt = [-dir[1] * thumb, dir[0] * thumb];
+  const fingers: { d: string; w: number }[] = [];
+  if (pose === 'open') {
+    [1.5, 0.5, -0.5, -1.5].forEach((k, i) => {
+      // palce rozchodzą się wachlarzem na boki
+      const n = Math.hypot(dir[0] + side[0] * k * 0.24, dir[1] + side[1] * k * 0.24);
+      const fd: Pt = [(dir[0] + side[0] * k * 0.24) / n, (dir[1] + side[1] * k * 0.24) / n];
+      const base = move(move(palm, side, k * 2), dir, 1.4);
+      fingers.push({ d: line(base, move(base, fd, [6.2, 6.9, 6.4, 5.1][i])), w: 2 });
+    });
+  } else if (pose === 'point') {
+    const base = move(palm, side, 1.3);
+    fingers.push({ d: line(base, move(base, dir, 6.2)), w: 2 });
+  }
+  if (pose !== 'fist') {
+    const tb = move(palm, side, 2.6);
+    const td: Pt = [dir[0] * 0.45 + side[0] * 0.9, dir[1] * 0.45 + side[1] * 0.9];
+    fingers.push({ d: line(tb, move(tb, td, 4)), w: 2 });
+  }
+  const palmR = pose === 'open' ? 3.3 : 4.2;
   return (
     <G>
-      {/* kość promieniowa i łokciowa */}
-      <Seg a={move(move(wrist, dir, -4), p, 1.5)} b={move(wrist, p, 1.5)} w={2} />
-      <Seg a={move(move(wrist, dir, -4), p, -1.5)} b={move(wrist, p, -1.5)} w={1.6} />
-      {fingers.map((f, i) => {
-        const base = move(carpus, p, f.off * 0.75 * k);
-        const d = rot(dir, f.fan * thumb);
-        const bent = pose === 'grip' || (pose === 'point' && i > 0);
-        const lens = (bent ? [f.meta, f.ph[0] * 0.75] : [f.meta, ...f.ph]).map((l) => l * k);
-        return <Chain key={i} from={base} dir={d} lens={lens} w={1.9} bend={bent ? 70 * -thumb : 0} />;
-      })}
-      {/* kciuk: śródręcze + 2 paliczki */}
-      <Chain
-        from={move(carpus, p, 1.9 * k)}
-        dir={rot(dir, -48 * thumb)}
-        lens={(pose === 'grip' ? [2.6, 1.8] : [2.6, 2, 1.4]).map((l) => l * k)}
-        w={2}
-        bend={pose === 'grip' ? 0 : 14 * thumb}
-      />
-      {/* nadgarstek – 8 drobnych kostek zlanych w jedną bryłkę */}
-      <Circle cx={carpus[0]} cy={carpus[1]} r={3.6} fill={BONE} stroke={OUTLINE} strokeWidth={1.3} />
-      <Path
-        d={`M${carpus[0] - p[0] * 2.2} ${carpus[1] - p[1] * 2.2} L${carpus[0] + p[0] * 2.2} ${carpus[1] + p[1] * 2.2}`}
-        stroke={BONE_SHADE}
-        strokeWidth={0.8}
-        strokeLinecap="round"
-      />
-    </G>
-  );
-}
-
-/** Ręka w rękawie fartucha (pod nim kość ramienna, łokieć, przedramię), mankiet i dłoń. */
-function Arm({
-  shoulder,
-  side,
-  pose,
-  hand = true,
-  handPose = 'open',
-}: {
-  shoulder: Pt;
-  side: -1 | 1;
-  pose: ArmPose;
-  hand?: boolean;
-  handPose?: HandPose;
-}) {
-  const elbow = move(shoulder, dirOf(side, pose.upper), 15);
-  const fd = dirOf(side, pose.fore);
-  const cuff = move(elbow, fd, 11);
-  const wrist = move(cuff, fd, 5);
-  return (
-    <G>
-      {hand && <Hand wrist={wrist} dir={fd} thumb={pose.thumb} pose={handPose} />}
-      <Stroke d={`M${shoulder[0]} ${shoulder[1]} L${elbow[0]} ${elbow[1]} L${cuff[0]} ${cuff[1]}`} color={COAT} width={8.4} />
-      <Circle cx={cuff[0]} cy={cuff[1]} r={4.6} fill={COAT_SHADE} stroke={OUTLINE} strokeWidth={1.6} />
-    </G>
-  );
-}
-
-/**
- * Noga: kość udowa z głową w panewce i kłykciami, rzepka, piszczel i strzałka,
- * kostki (wyrostki), stęp, 5 kości śródstopia i palce (paluch ma 2 paliczki).
- * `s` = -1 lewa (po lewej stronie obrazka), 1 prawa.
- */
-function Leg({ s }: { s: -1 | 1 }) {
-  const X = (dx: number) => 60 + s * dx;
-  const hip: Pt = [X(9), 137.5];
-  const knee: Pt = [X(7.4), 155];
-  const ankle: Pt = [X(7.8), 169.5];
-  return (
-    <G>
-      {/* kość udowa */}
-      <Stroke d={`M${hip[0]} ${hip[1]} L${knee[0]} ${knee[1] - 1}`} color={BONE} width={3.4} outline={1.3} />
-      <Circle cx={hip[0] - s * 0.6} cy={hip[1]} r={2.9} fill={BONE} stroke={OUTLINE} strokeWidth={1.2} />
-      {[-1.5, 1.5].map((dx) => (
-        <Circle key={dx} cx={knee[0] + dx} cy={knee[1] - 0.6} r={2.2} fill={BONE} stroke={OUTLINE} strokeWidth={1.1} />
+      {/* każdy palec osobno z konturem, żeby było widać przerwy; na końcu śródręcze */}
+      {fingers.map((f, i) => (
+        <G key={i}>
+          <Path d={f.d} stroke={OUTLINE} strokeWidth={f.w + 2.4} strokeLinecap="round" />
+          <Path d={f.d} stroke={BONE} strokeWidth={f.w} strokeLinecap="round" />
+        </G>
       ))}
-      {/* piszczel (przyśrodkowo) i strzałka (bocznie) */}
-      <Stroke d={`M${knee[0] - s * 0.9} ${knee[1] + 2} L${ankle[0] - s * 0.9} ${ankle[1]}`} color={BONE} width={2.6} outline={1.2} />
-      <Stroke d={`M${knee[0] + s * 2.5} ${knee[1] + 2.6} L${ankle[0] + s * 2.4} ${ankle[1] + 0.4}`} color={BONE} width={1.3} outline={0.9} />
-      <Circle cx={knee[0] - s * 0.9} cy={knee[1] + 2} r={2.2} fill={BONE} stroke={OUTLINE} strokeWidth={1} />
-      {/* rzepka */}
-      <Ellipse cx={knee[0]} cy={knee[1] - 0.6} rx={1.9} ry={2.4} fill={BONE} stroke={OUTLINE} strokeWidth={1.1} />
-      {/* stopa: palce (śródstopie + paliczki), stęp i kostki */}
-      {[0, 1, 2, 3, 4].map((t) => {
-        const base: Pt = [ankle[0] - s * 2.6 + s * t * 1.7, ankle[1] + 3];
-        const d: Pt = [s * (t - 1.5) * 0.12, 1];
-        const len = t === 0 ? [1.8, 1.2, 1] : [1.7, 0.9, 0.6, 0.5];
-        return <Chain key={t} from={base} dir={d} lens={len} w={t === 0 ? 1.9 : 1.4} />;
-      })}
-      <Ellipse cx={ankle[0] + s * 0.6} cy={ankle[1] + 2.2} rx={4.6} ry={2.4} fill={BONE} stroke={OUTLINE} strokeWidth={1.2} />
-      <Circle cx={ankle[0] - s * 1.6} cy={ankle[1] + 0.6} r={1.3} fill={BONE} stroke={OUTLINE} strokeWidth={0.9} />
-      <Circle cx={ankle[0] + s * 2.6} cy={ankle[1] + 1} r={1.2} fill={BONE} stroke={OUTLINE} strokeWidth={0.9} />
+      <Circle cx={palm[0]} cy={palm[1]} r={palmR} fill={BONE} stroke={OUTLINE} strokeWidth={1.4} />
+      {pose !== 'open' &&
+        [-1, 0, 1].map((k) => {
+          // kłykcie zaciśniętej dłoni
+          const c = move(move(palm, dir, 2.2), side, k * 1.9 - (pose === 'point' ? 0.6 : 0));
+          return <Circle key={k} cx={c[0]} cy={c[1]} r={1.35} fill={BONE} stroke={BONE_LINE} strokeWidth={0.8} />;
+        })}
+    </G>
+  );
+}
+
+type ArmPose = { upper: number; fore: number; thumb: 1 | -1; hand?: HandPose };
+
+/** Ręka: rękaw (podwinięty za łokciem), kość przedramienia i dłoń. */
+function Arm({ shoulder, side, pose, hand = true }: { shoulder: Pt; side: -1 | 1; pose: ArmPose; hand?: boolean }) {
+  const elbow = move(shoulder, dirOf(side, pose.upper), 13);
+  const fd = dirOf(side, pose.fore);
+  const cuff = move(elbow, fd, 2.6);
+  const wrist = move(cuff, fd, 8);
+  return (
+    <G>
+      {hand && (
+        <G>
+          <Bone a={cuff} b={wrist} w={2.6} knob={1.2} />
+          <Hand wrist={wrist} dir={fd} thumb={pose.thumb} pose={pose.hand} />
+        </G>
+      )}
+      <Stroke d={`M${shoulder[0]} ${shoulder[1]} L${elbow[0]} ${elbow[1]} L${cuff[0]} ${cuff[1]}`} color={COAT} width={7.6} />
+      {/* podwinięty mankiet */}
+      <Stroke d={line(move(cuff, fd, -1.8), cuff)} color={COAT_SHADE} width={9} outline={1.5} />
     </G>
   );
 }
 
 function Eye({ cx, cy, mood, blink, wink }: { cx: number; cy: number; mood: KostekMood; blink: boolean; wink: boolean }) {
-  if (mood === 'success') {
-    // ^ ^ – oczy zmrużone ze szczęścia
+  if (mood === 'success' || wink) {
+    // ^ – oczko zmrużone z radości / puszczone oczko
     return (
       <Path
-        d={`M${cx - 8} ${cy + 4} Q${cx} ${cy - 8} ${cx + 8} ${cy + 4}`}
+        d={`M${cx - 7} ${cy + 3} Q${cx} ${cy - 6} ${cx + 7} ${cy + 3}`}
         stroke={SOCKET}
-        strokeWidth={3.6}
+        strokeWidth={3.4}
         strokeLinecap="round"
         fill="none"
       />
@@ -230,71 +159,49 @@ function Eye({ cx, cy, mood, blink, wink }: { cx: number; cy: number; mood: Kost
   if (blink || mood === 'sleep') {
     return (
       <Path
-        d={`M${cx - 8} ${cy + 1} Q${cx} ${cy + 7} ${cx + 8} ${cy + 1}`}
+        d={`M${cx - 7} ${cy} Q${cx} ${cy + 5.5} ${cx + 7} ${cy}`}
         stroke={SOCKET}
-        strokeWidth={3.2}
+        strokeWidth={3}
         strokeLinecap="round"
         fill="none"
       />
     );
   }
-  if (wink) {
-    // puszczone oczko
-    return (
-      <G>
-        <Path
-          d={`M${cx - 8} ${cy + 3} Q${cx} ${cy - 5} ${cx + 8} ${cy + 3}`}
-          stroke={SOCKET}
-          strokeWidth={3.6}
-          strokeLinecap="round"
-          fill="none"
-        />
-        <Path d={`M${cx + 7} ${cy + 2} l3 -2.5`} stroke={SOCKET} strokeWidth={2} strokeLinecap="round" />
-      </G>
-    );
-  }
   // przy nauce wzrok w dół (w laptopa), przy zamyśleniu – w górę
-  const dy = mood === 'study' ? 2.8 : mood === 'warning' ? -2.2 : 0;
-  const dx = mood === 'warning' ? 1.6 : 0;
+  const dy = mood === 'study' ? 2.4 : mood === 'warning' ? -2 : 0;
+  const dx = mood === 'warning' ? 1.4 : 0;
   return (
     <G>
-      <Ellipse cx={cx} cy={cy} rx={9.2} ry={11} fill={SOCKET} />
-      <Circle cx={cx + 3 + dx} cy={cy - 4 + dy} r={3.9} fill="#FFFFFF" />
-      <Circle cx={cx - 3.4 + dx} cy={cy + 4.6 + dy} r={1.8} fill="#FFFFFF" opacity={0.9} />
+      <Ellipse cx={cx} cy={cy} rx={8.2} ry={8.8} fill={SOCKET} />
+      <Circle cx={cx + 2.6 + dx} cy={cy - 2.8 + dy} r={3.3} fill="#FFFFFF" />
+      <Circle cx={cx - 2.8 + dx} cy={cy + 3.2 + dy} r={1.3} fill="#FFFFFF" opacity={0.85} />
     </G>
   );
 }
 
 function Mouth({ mood }: { mood: KostekMood }) {
-  const teeth = (y: number, xs: number[]) =>
-    xs.map((x) => <Path key={x} d={`M${x} ${y} l0 1.8`} stroke={OUTLINE} strokeWidth={0.8} />);
   switch (mood) {
     case 'success':
       return (
         <G>
-          <Path d="M47.5 61 Q60 79 72.5 61 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round" />
-          <Path d="M49.4 61.8 L70.6 61.8 L69.5 64.2 L50.5 64.2 Z" fill="#FFFFFF" />
-          {teeth(62, [55, 60, 65])}
-          <Ellipse cx={60} cy={70.2} rx={5} ry={2.7} fill={TONGUE} />
+          <Path d="M50.5 61 Q60 74 69.5 61 Q60 63 50.5 61 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+          <Ellipse cx={60} cy={68} rx={4} ry={2.1} fill={TONGUE} />
         </G>
       );
     case 'hello':
       return (
         <G>
-          <Path d="M51 61 Q60 73 69 61 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round" />
-          <Path d="M52.6 61.8 L67.4 61.8 L66.6 63.8 L53.4 63.8 Z" fill="#FFFFFF" />
-          {teeth(62, [56.5, 60, 63.5])}
-          <Ellipse cx={60} cy={67.4} rx={3.8} ry={2} fill={TONGUE} />
+          <Path d="M52.5 61.5 Q60 71 67.5 61.5 Q60 63.5 52.5 61.5 Z" fill={SOCKET} stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+          <Ellipse cx={60} cy={66.6} rx={3.2} ry={1.6} fill={TONGUE} />
         </G>
       );
     case 'warning':
-      // „hmm…” – krzywa linia
-      return <Path d="M53 65 Q56.5 62 60 65 Q63.5 68 67 64.5" stroke={SOCKET} strokeWidth={2.6} strokeLinecap="round" fill="none" />;
+      // „hmm…”
+      return <Path d="M56 64.6 Q59 62.8 62 64.2 Q63.4 64.8 64.4 64" stroke={SOCKET} strokeWidth={2.2} strokeLinecap="round" fill="none" />;
     case 'study':
-      // skupienie – mały uśmiech
-      return <Path d="M54.5 63.5 Q60 67.5 65.5 63.5" stroke={SOCKET} strokeWidth={2.6} strokeLinecap="round" fill="none" />;
+      return <Path d="M55 62.8 Q60 66.6 65 62.8" stroke={SOCKET} strokeWidth={2.2} strokeLinecap="round" fill="none" />;
     case 'sleep':
-      return <Ellipse cx={60} cy={64.5} rx={2.6} ry={3} fill={SOCKET} />;
+      return <Ellipse cx={60} cy={64} rx={2} ry={2.4} fill={SOCKET} />;
   }
 }
 
@@ -305,20 +212,20 @@ function Hat({ accessory }: { accessory?: Accessory | null }) {
       return (
         <G>
           <Path
-            d="M23 32 C23 10 40 0.5 60 0.5 C80 0.5 97 10 97 32 C85 24 73 21 60 21 C47 21 35 24 23 32 Z"
+            d="M29 33 C29 13 43 3 60 3 C77 3 91 13 91 33 C81 26 71 23 60 23 C49 23 39 26 29 33 Z"
             fill="#5FC8C0"
             stroke={OUTLINE}
             strokeWidth={LINE}
             strokeLinejoin="round"
           />
           {[
-            [44, 10],
-            [60, 6],
-            [76, 10],
-            [52, 15],
-            [68, 15],
+            [46, 12],
+            [60, 8],
+            [74, 12],
+            [53, 17],
+            [67, 17],
           ].map(([x, y]) => (
-            <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.4} fill="#FFFFFF" opacity={0.85} />
+            <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.3} fill="#FFFFFF" opacity={0.85} />
           ))}
         </G>
       );
@@ -326,13 +233,13 @@ function Hat({ accessory }: { accessory?: Accessory | null }) {
       return (
         <G>
           <Path
-            d="M43 14 L41 1 L51 8 L60 0 L69 8 L79 1 L77 14 Q60 10 43 14 Z"
+            d="M44 16 L42 3 L52 10 L60 2 L68 10 L78 3 L76 16 Q60 12 44 16 Z"
             fill="#FFC542"
             stroke={OUTLINE}
             strokeWidth={1.8}
             strokeLinejoin="round"
           />
-          <Circle cx={60} cy={8} r={2} fill={TONGUE} stroke={OUTLINE} strokeWidth={0.9} />
+          <Circle cx={60} cy={10} r={1.9} fill={TONGUE} stroke={OUTLINE} strokeWidth={0.9} />
         </G>
       );
     default:
@@ -343,14 +250,12 @@ function Hat({ accessory }: { accessory?: Accessory | null }) {
 function Glasses() {
   return (
     <G>
-      {[44, 76].map((cx) => (
-        <Circle key={cx} cx={cx} cy={42} r={12.6} fill="#FFFFFF" fillOpacity={0.16} stroke={OUTLINE} strokeWidth={2.6} />
+      {[46.5, 73.5].map((cx) => (
+        <Circle key={cx} cx={cx} cy={45} r={11} fill="#FFFFFF" fillOpacity={0.14} stroke={OUTLINE} strokeWidth={2.4} />
       ))}
-      <Path d="M56.6 41 Q60 38.4 63.4 41" stroke={OUTLINE} strokeWidth={2.4} fill="none" strokeLinecap="round" />
-      <Path d="M31.4 40 L22.5 37" stroke={OUTLINE} strokeWidth={2.4} strokeLinecap="round" />
-      <Path d="M88.6 40 L97.5 37" stroke={OUTLINE} strokeWidth={2.4} strokeLinecap="round" />
-      <Path d="M36 35 L40 31.5" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />
-      <Path d="M68 35 L72 31.5" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />
+      <Path d="M57.5 44 Q60 42 62.5 44" stroke={OUTLINE} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      <Path d="M35.5 43.5 L29 41" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
+      <Path d="M84.5 43.5 L91 41" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" />
     </G>
   );
 }
@@ -358,9 +263,9 @@ function Glasses() {
 function BowTie() {
   return (
     <G>
-      <Path d="M60 83 L50 77.5 L50 88.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.5} strokeLinejoin="round" />
-      <Path d="M60 83 L70 77.5 L70 88.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.5} strokeLinejoin="round" />
-      <Circle cx={60} cy={83} r={2.6} fill="#D93D60" stroke={OUTLINE} strokeWidth={1.2} />
+      <Path d="M60 80 L52 75.5 L52 84.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+      <Path d="M60 80 L68 75.5 L68 84.5 Z" fill="#F25C7A" stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+      <Circle cx={60} cy={80} r={2.2} fill="#D93D60" stroke={OUTLINE} strokeWidth={1.1} />
     </G>
   );
 }
@@ -368,397 +273,352 @@ function BowTie() {
 function Head({ mood, blink, accessory }: { mood: KostekMood; blink: boolean; accessory?: Accessory | null }) {
   return (
     <G>
-      {/* czaszka */}
+      {/* czaszka: okrągła mózgoczaszka + węższa twarzoczaszka */}
       <Path
-        d="M60 4 C84 4 99 19 99 38 C99 52 93 61 84 66 C80 72 71 76 60 76 C49 76 40 72 36 66 C27 61 21 52 21 38 C21 19 36 4 60 4 Z"
+        d="M60 5 C79 5 92 18 92 36 C92 48 87.5 55.5 82 59.5 C80.5 67.5 72 74 61 74 C50 74 41.5 69.5 38.5 61.5 C31.5 57.5 28 48 28 36 C28 18 41 5 60 5 Z"
         fill={BONE}
         stroke={OUTLINE}
-        strokeWidth={LINE + 0.4}
+        strokeWidth={LINE + 0.2}
         strokeLinejoin="round"
       />
-      {/* cień z prawej-dołu i blask */}
-      <Path d="M96 44 C94 57 84 68 66 73.5 C80 72 92 62 96 44 Z" fill={BONE_SHADE} />
-      <Path d="M30 24 Q37 11 51 8" stroke="#FFFFFF" strokeWidth={3.4} strokeLinecap="round" fill="none" />
-      {/* szwy czaszki */}
-      <Path
-        d="M47 6.5 L49.5 10 L47.5 13 L51 15.5 L49.5 19"
-        stroke={OUTLINE}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={0.55}
-      />
-      <Path
-        d="M78 8 L75.5 11.5 L78 14 L74.5 16.5"
-        stroke={OUTLINE}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={0.55}
-      />
-      <Path d="M89 23 L85.5 24 L86 27.5" stroke={OUTLINE} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.45} />
+      {/* cień z prawej-dołu */}
+      <Path d="M89 44 C87.5 53 83 58 79.5 60.5 C78 67 71.5 72 63 73 C73 69 78 63 79.5 57 C84 54 87.5 50 89 44 Z" fill={BONE_SHADE} />
+      {/* delikatne szwy czaszki */}
+      <Path d="M31.5 30 C36.5 27 40.5 28.5 44 24.5 C47 21 51 19.5 54 13.5 C55.5 10.5 57 8.5 59 6" stroke={BONE_LINE} strokeWidth={1.3} strokeLinecap="round" fill="none" />
+      <Path d="M44 24.5 C44 28.5 41 32 37.5 34" stroke={BONE_LINE} strokeWidth={1.2} strokeLinecap="round" fill="none" />
+      <Path d="M71 8.5 C70 12 72.5 14.5 71.5 18.5" stroke={BONE_LINE} strokeWidth={1.2} strokeLinecap="round" fill="none" />
+      {/* blask */}
+      <Path d="M36 19 Q41 12 48.5 9" stroke="#FFFFFF" strokeWidth={2.6} strokeLinecap="round" fill="none" opacity={0.8} />
 
       <Hat accessory={accessory} />
 
       {/* rumieńce */}
-      <Ellipse cx={32.5} cy={56} rx={6} ry={3.4} fill={BLUSH} opacity={0.6} />
-      <Ellipse cx={87.5} cy={56} rx={6} ry={3.4} fill={BLUSH} opacity={0.6} />
+      <Ellipse cx={36} cy={55} rx={4.6} ry={3} fill={BLUSH} opacity={0.75} />
+      <Ellipse cx={84} cy={55} rx={4.6} ry={3} fill={BLUSH} opacity={0.75} />
 
-      <Eye cx={44} cy={42} mood={mood} blink={blink} wink={false} />
-      <Eye cx={76} cy={42} mood={mood} blink={blink} wink={mood === 'hello'} />
+      <Eye cx={46.5} cy={45} mood={mood} blink={blink} wink={false} />
+      <Eye cx={73.5} cy={45} mood={mood} blink={blink} wink={mood === 'hello' && !blink} />
       {(accessory === 'glasses' || mood === 'study') && <Glasses />}
 
-      {/* uniesione brwi przy zamyśleniu */}
+      {/* uniesiona brew przy zamyśleniu */}
       {mood === 'warning' && (
-        <G>
-          <Path d="M36 27 Q43 23 51 26" stroke={OUTLINE} strokeWidth={2.6} strokeLinecap="round" fill="none" />
-          <Path d="M69 28 Q76 26.5 83 28.5" stroke={OUTLINE} strokeWidth={2.6} strokeLinecap="round" fill="none" />
-        </G>
+        <Path d="M66 32 Q73 28.5 80 31.5" stroke={OUTLINE} strokeWidth={2.2} strokeLinecap="round" fill="none" />
       )}
 
-      {/* nosek */}
-      <Path d="M60 57 C58.2 55.4 56.4 53.6 57.1 52.2 C57.8 50.9 59.2 51.3 60 52.3 C60.8 51.3 62.2 50.9 62.9 52.2 C63.6 53.6 61.8 55.4 60 57 Z" fill={SOCKET} />
+      {/* otwór nosowy */}
+      <Path d="M56.6 53.6 Q60 52 63.4 53.6 Q63 56.8 60 58.6 Q57 56.8 56.6 53.6 Z" fill={SOCKET} stroke={SOCKET} strokeWidth={0.8} strokeLinejoin="round" />
 
       <Mouth mood={mood} />
     </G>
   );
 }
 
-function Vertebra({ y, w = 5, h = 3.2, wings = 0 }: { y: number; w?: number; h?: number; wings?: number }) {
-  return (
-    <G>
-      {wings > 0 && <Seg a={[60 - w / 2 - wings, y + h / 2]} b={[60 + w / 2 + wings, y + h / 2]} w={1.1} />}
-      <Rect x={60 - w / 2} y={y} width={w} height={h} rx={1.2} fill={BONE} stroke={OUTLINE} strokeWidth={1} />
-    </G>
-  );
-}
-
-/**
- * Rozpięty fartuch, a pod nim szkielet tułowia jak w atlasie:
- * kręgi szyjne, 12 piersiowych za mostkiem, 12 par żeber (7 prawdziwych do mostka,
- * 3 rzekome do łuku żebrowego, 2 wolne – schowane pod fartuchem), mostek z rękojeścią
- * i wyrostkiem mieczykowatym, obojczyki, 5 kręgów lędźwiowych, kość krzyżowa z guziczną
- * i miednica z otworami zasłonionymi i panewkami.
- */
-function Body() {
+/** Szkielet tułowia: kręgi szyjne, mostek, 5 par żeber, kręgi lędźwiowe i miednica. */
+function Skeleton() {
   const ribs = [];
-  for (let i = 0; i < 12; i++) {
-    const trueRib = i < 7;
-    const y = trueRib ? 84.4 + i * 3.4 : 108.2 + (i - 7) * 2.6;
-    const start = trueRib ? 2.1 : 3.4 + (i - 7) * 1.8;
-    const reach = i < 10 ? 15 : 9;
+  for (let i = 0; i < 5; i++) {
+    const y = 83.2 + i * 3.5;
+    const reach = 10.5 - i * 0.7;
     for (const s of [-1, 1]) {
-      const x0 = 60 + s * start;
       ribs.push(
         <Stroke
           key={`${i}-${s}`}
-          d={`M${x0} ${y} C${60 + s * (start + 5)} ${y - 2} ${60 + s * (reach - 3)} ${y - 0.5} ${60 + s * reach} ${y + 5}`}
+          d={`M${60 + s * 1.6} ${y} C${60 + s * 6} ${y - 1.6} ${60 + s * reach} ${y - 0.4} ${60 + s * reach} ${y + 3.6}`}
           color={BONE}
-          width={1.7}
-          outline={0.8}
+          width={2}
+          outline={1.1}
         />,
       );
     }
   }
-  const half = (
-    <G>
-      <Path
-        d="M58.6 126.5 C54 121.5 47 121 46 125.5 C45.6 129.4 47.6 132.6 49.6 134.6 C48.8 138 50.6 141 54.6 141.4 L59.2 141.4 L59.2 136.6 C58.6 133 58.8 129.6 58.6 126.5 Z"
-        fill={BONE}
-        stroke={OUTLINE}
-        strokeWidth={1.2}
-        strokeLinejoin="round"
-      />
-      {/* otwór zasłoniony i panewka */}
-      <Path d="M54.2 135.8 C56.4 136 57.4 138 56.6 139.4 C55.6 140.4 53.4 139.6 53.2 137.8 C53.1 136.7 53.5 135.9 54.2 135.8 Z" fill={INSIDE} opacity={0.75} />
-      <Path d="M48.6 128 Q51 126.4 54 127.4" stroke={BONE_SHADE} strokeWidth={1} fill="none" strokeLinecap="round" />
-    </G>
+  const hip = (
+    <Path
+      d="M58.6 116 C55 112.6 50.4 112.8 49.8 117 C49.4 120.4 51.4 123.6 54.6 125 L58.6 125.6 Z"
+      fill={BONE}
+      stroke={OUTLINE}
+      strokeWidth={1.4}
+      strokeLinejoin="round"
+    />
   );
   return (
     <G>
-      {/* sylwetka fartucha (tył) i ciemne wnętrze */}
-      <Path
-        d="M45 79 C39 81 34.5 85 33.5 93 L30.5 139 Q30.5 143.5 35 143.5 L85 143.5 Q89.5 143.5 89.5 139 L86.5 93 C85.5 85 81 81 75 79 Z"
-        fill={INSIDE}
-        stroke={OUTLINE}
-        strokeWidth={LINE}
-        strokeLinejoin="round"
-      />
-
-      {/* kręgi szyjne i piersiowe (za mostkiem) */}
-      {[76.4, 78.8].map((y) => (
-        <Vertebra key={y} y={y} w={4.2} h={2.2} />
+      {/* kręgosłup: szyjny i lędźwiowy */}
+      {[73.6, 76.4, 79.2].map((y) => (
+        <Rect key={y} x={57.6} y={y} width={4.8} height={2.4} rx={1.1} fill={BONE} stroke={OUTLINE} strokeWidth={1.1} />
       ))}
-      {Array.from({ length: 12 }, (_, i) => 81.4 + i * 2.45).map((y) => (
-        <Vertebra key={y} y={y} w={4.4} h={2.2} />
+      {[101, 104.2, 107.4, 110.6].map((y) => (
+        <Rect key={y} x={57.3} y={y} width={5.4} height={2.6} rx={1.2} fill={BONE} stroke={OUTLINE} strokeWidth={1.1} />
       ))}
       {ribs}
-      {/* mostek: rękojeść, trzon, wyrostek mieczykowaty */}
-      <Path d="M57.2 82.6 L62.8 82.6 L62 87.4 L58 87.4 Z" fill={BONE} stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />
-      <Path d="M58.1 87.8 L61.9 87.8 L61.5 103 L58.5 103 Z" fill={BONE} stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />
-      <Path d="M58.9 103.4 L61.1 103.4 L60 106.6 Z" fill={BONE} stroke={OUTLINE} strokeWidth={1} strokeLinejoin="round" />
-      {/* obojczyki */}
-      <Stroke d="M58 83.2 C54.5 81 50 84.6 44 82.4" color={BONE} width={2} outline={1} />
-      <Stroke d="M62 83.2 C65.5 81 70 84.6 76 82.4" color={BONE} width={2} outline={1} />
-      {/* 5 kręgów lędźwiowych z wyrostkami poprzecznymi */}
-      {[112, 114.9, 117.8, 120.7, 123.6].map((y) => (
-        <Vertebra key={y} y={y} w={5.4} h={2.5} wings={2.2} />
-      ))}
-      {/* miednica: dwie kości biodrowe + kość krzyżowa z guziczną */}
-      {half}
-      <G transform="translate(120 0) scale(-1 1)">{half}</G>
-      <Path d="M56.4 126.6 L63.6 126.6 L62.2 135.4 L60 139 L57.8 135.4 Z" fill={BONE} stroke={OUTLINE} strokeWidth={1.1} strokeLinejoin="round" />
-      {[129.2, 132, 134.6].map((y, i) => (
-        <Path key={y} d={`M${57.6 + i * 0.5} ${y} L${62.4 - i * 0.5} ${y}`} stroke={OUTLINE} strokeWidth={0.6} opacity={0.6} />
-      ))}
-      <Circle cx={60} cy={140.2} r={0.9} fill={BONE} stroke={OUTLINE} strokeWidth={0.7} />
-
-      {/* poły fartucha na wierzchu */}
-      <Path
-        d="M45 79 C39 81 34.5 85 33.5 93 L30.5 139 Q30.5 143.5 35 143.5 L47 143.5 L53 100 L47 80 Z"
-        fill={COAT}
-        stroke={OUTLINE}
-        strokeWidth={LINE}
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M75 79 C81 81 85.5 85 86.5 93 L89.5 139 Q89.5 143.5 85 143.5 L73 143.5 L67 100 L73 80 Z"
-        fill={COAT}
-        stroke={OUTLINE}
-        strokeWidth={LINE}
-        strokeLinejoin="round"
-      />
-      <Path d="M35 98 L33 139 Q33 141 35.5 141 L39 141 L39.5 100 Z" fill={COAT_SHADE} />
-      <Path d="M85 98 L87 139 Q87 141 84.5 141 L81 141 L80.5 100 Z" fill={COAT_SHADE} />
-      {/* klapy */}
-      <Path d="M47 80 L53 100 L45.5 94 L42 84 Z" fill={COAT} stroke={OUTLINE} strokeWidth={1.8} strokeLinejoin="round" />
-      <Path d="M73 80 L67 100 L74.5 94 L78 84 Z" fill={COAT} stroke={OUTLINE} strokeWidth={1.8} strokeLinejoin="round" />
-      {/* kieszenie */}
-      <Rect x={36} y={118} width={11} height={9.5} rx={2} fill={COAT} stroke={OUTLINE} strokeWidth={1.6} />
-      <Rect x={73} y={118} width={11} height={9.5} rx={2} fill={COAT} stroke={OUTLINE} strokeWidth={1.6} />
+      {/* mostek */}
+      <Rect x={58.4} y={81} width={3.2} height={18} rx={1.6} fill={BONE} stroke={OUTLINE} strokeWidth={1.2} />
+      {/* miednica */}
+      {hip}
+      <G transform="translate(120 0) scale(-1 1)">{hip}</G>
+      <Path d="M57.2 114.6 L62.8 114.6 L61.6 122.6 L60 125.2 L58.4 122.6 Z" fill={BONE_SHADE} stroke={OUTLINE} strokeWidth={1.2} strokeLinejoin="round" />
     </G>
   );
 }
 
-/** Turkusowy stetoskop przewieszony przez szyję. */
+/** Rozpięty fartuch: podszewka za szkieletem i poły na wierzchu. */
+function CoatBack() {
+  return (
+    <Path
+      d="M47 78.5 L52.5 90 C50.5 104 49.5 122 50 139 L70 139 C70.5 122 69.5 104 67.5 90 L73 78.5 Z"
+      fill={LINING}
+      stroke={OUTLINE}
+      strokeWidth={1.4}
+      strokeLinejoin="round"
+    />
+  );
+}
+
+function CoatFront() {
+  return (
+    <G>
+      <Path
+        d="M47 78.5 C42 79.5 38.5 82.5 37.5 88 L35.5 135.5 Q35.5 139.5 39.5 139.5 L50 139.5 C49.5 122 50.5 104 52.5 90 Z"
+        fill={COAT}
+        stroke={OUTLINE}
+        strokeWidth={LINE}
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M73 78.5 C78 79.5 81.5 82.5 82.5 88 L84.5 135.5 Q84.5 139.5 80.5 139.5 L70 139.5 C70.5 122 69.5 104 67.5 90 Z"
+        fill={COAT}
+        stroke={OUTLINE}
+        strokeWidth={LINE}
+        strokeLinejoin="round"
+      />
+      {/* fałdy */}
+      <Path d="M40.5 100 L39.5 134" stroke={COAT_SHADE} strokeWidth={2.4} strokeLinecap="round" />
+      <Path d="M79.5 100 L80.5 134" stroke={COAT_SHADE} strokeWidth={2.4} strokeLinecap="round" />
+      {/* klapy */}
+      <Path d="M47 78.5 L52.5 90 L46 86.5 L43.5 80.5 Z" fill={COAT_SHADE} stroke={OUTLINE} strokeWidth={1.5} strokeLinejoin="round" />
+      <Path d="M73 78.5 L67.5 90 L74 86.5 L76.5 80.5 Z" fill={COAT_SHADE} stroke={OUTLINE} strokeWidth={1.5} strokeLinejoin="round" />
+      {/* kieszenie */}
+      <Path d="M39 117 L47.5 117 L47.2 125 Q47.2 126.5 45.7 126.5 L40.3 126.5 Q38.8 126.5 38.8 125 Z" fill={COAT} stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+      <Path d="M72.5 117 L81 117 L81.2 125 Q81.2 126.5 79.7 126.5 L74.3 126.5 Q72.8 126.5 72.8 125 Z" fill={COAT} stroke={OUTLINE} strokeWidth={1.4} strokeLinejoin="round" />
+    </G>
+  );
+}
+
+/** Turkusowy stetoskop na szyi: słuchawki z lewej, głowica z prawej. */
 function Stethoscope() {
   return (
     <G>
-      <Stroke d="M49 81 C52 77.5 68 77.5 71 81" color={TUBE} width={2.8} outline={1.4} />
-      {/* lewa: rurka + głowica */}
-      <Stroke d="M49 81 C45 90 44.5 97 46.5 104" color={TUBE} width={2.8} outline={1.4} />
-      <Rect x={44.8} y={103.5} width={3.6} height={3.4} rx={0.8} fill={METAL} stroke={OUTLINE} strokeWidth={1.1} />
-      <Circle cx={46.6} cy={111} r={5} fill={METAL} stroke={OUTLINE} strokeWidth={1.6} />
-      <Circle cx={46.6} cy={111} r={2.5} fill={TUBE} stroke={TUBE_DARK} strokeWidth={0.8} />
-      {/* prawa: rurka rozdziela się na słuchawki */}
-      <Stroke d="M71 81 C74.5 88 75 93 73 98" color={TUBE} width={2.8} outline={1.4} />
-      {['M73 98 L69.5 106', 'M73 98 L76.5 106'].map((d) => (
-        <Stroke key={d} d={d} color={METAL} width={1.6} outline={1.1} />
-      ))}
-      <Circle cx={69.2} cy={107} r={2} fill={OUTLINE} />
-      <Circle cx={76.8} cy={107} r={2} fill={OUTLINE} />
+      <Stroke d="M51 80 C52.5 76.5 67.5 76.5 69 80" color={TUBE} width={2.4} outline={1.2} />
+      <Stroke d="M51 80 C47.5 86 47 92 49.5 97" color={TUBE} width={2.4} outline={1.2} />
+      <Stroke d="M49.5 97 L46.5 103" color={METAL} width={1.4} outline={1} />
+      <Stroke d="M49.5 97 L52.5 103" color={METAL} width={1.4} outline={1} />
+      <Circle cx={46.4} cy={104} r={1.7} fill={OUTLINE} />
+      <Circle cx={52.6} cy={104} r={1.7} fill={OUTLINE} />
+      <Stroke d="M69 80 C73 87 73.5 94 72 99.5" color={TUBE} width={2.4} outline={1.2} />
+      <Circle cx={72} cy={104} r={4.4} fill={METAL} stroke={OUTLINE} strokeWidth={1.5} />
+      <Circle cx={72} cy={104} r={2.2} fill="#FFFFFF" stroke={TUBE_DARK} strokeWidth={0.8} />
     </G>
   );
 }
 
-type ArmPose = { upper: number; fore: number; thumb: 1 | -1 };
+/** Nogi: kość udowa, kolano, piszczel, stopa z paluszkami. */
+function Legs() {
+  return (
+    <G>
+      {[-1, 1].map((s) => {
+        const hip: Pt = [60 + s * 5.5, 125.5];
+        const knee: Pt = [60 + s * 6.6, 146];
+        const ankle: Pt = [60 + s * 6.6, 164];
+        const foot: Pt = [ankle[0] + s * 2.6, 168.2];
+        return (
+          <G key={s}>
+            <Bone a={hip} b={knee} w={3.2} />
+            <Bone a={knee} b={ankle} w={2.8} />
+            <Ellipse cx={foot[0]} cy={foot[1]} rx={6.2} ry={3.4} fill={BONE} stroke={OUTLINE} strokeWidth={1.6} />
+            {[0, 1, 2].map((t) => {
+              const x = foot[0] + s * (1.2 + t * 1.8);
+              return <Path key={t} d={`M${x} ${foot[1] + 0.6} L${x} ${foot[1] + 3}`} stroke={OUTLINE} strokeWidth={1} strokeLinecap="round" />;
+            })}
+            <Circle cx={ankle[0]} cy={ankle[1]} r={2.2} fill={BONE} stroke={OUTLINE} strokeWidth={1.3} />
+          </G>
+        );
+      })}
+    </G>
+  );
+}
 
 function armPoses(mood: KostekMood, wiggle: number): [ArmPose, ArmPose] {
   switch (mood) {
     case 'success':
-      // obie ręce w górze, dłonie otwarte, kciuki do środka
+      // obie pięści w górze
       return [
-        { upper: 124 + wiggle * 8, fore: 160 + wiggle * 16, thumb: 1 },
-        { upper: 124 + wiggle * 8, fore: 160 + wiggle * 16, thumb: -1 },
+        { upper: 125 + wiggle * 8, fore: 160 + wiggle * 12, thumb: 1, hand: 'fist' },
+        { upper: 125 + wiggle * 8, fore: 160 + wiggle * 12, thumb: -1, hand: 'fist' },
       ];
     case 'hello':
       // lewa ręka na biodrze, prawą macha
       return [
-        { upper: 38, fore: -38, thumb: -1 },
-        { upper: 72, fore: 150 + wiggle * 24, thumb: -1 },
+        { upper: 28, fore: -40, thumb: -1, hand: 'fist' },
+        { upper: 55, fore: 170 + wiggle * 20, thumb: -1, hand: 'open' },
       ];
     case 'warning':
-      // palec wskazujący przy brodzie – „hmm…”
+      // palec przy brodzie – „hmm…”
       return [
-        { upper: 14, fore: 6, thumb: 1 },
-        { upper: -28, fore: -166, thumb: 1 },
+        { upper: 10, fore: 4, thumb: 1, hand: 'fist' },
+        { upper: -60, fore: -168, thumb: 1, hand: 'point' },
       ];
     case 'study':
-      // obie ręce na laptopie (dłonie rysuje Laptop)
+      // ręce na klawiaturze, schowane za laptopem
       return [
-        { upper: 16, fore: -56, thumb: 1 },
-        { upper: 16, fore: -56, thumb: 1 },
+        { upper: 14, fore: -58, thumb: 1 },
+        { upper: 14, fore: -58, thumb: 1 },
       ];
     case 'sleep':
-      // ręce złożone na książkach (dłonie rysuje Books)
+      // nieużywane – śpiący Kostek ma ręce złożone na książkach (Books)
       return [
-        { upper: 22, fore: -70, thumb: 1 },
-        { upper: 22, fore: -70, thumb: 1 },
+        { upper: 10, fore: 4, thumb: 1 },
+        { upper: 10, fore: 4, thumb: 1 },
       ];
   }
 }
 
-/** Laptop z logo-kostką (nauka) – pokrywa przodem, dłonie na brzegach. */
+/** Laptop (pokrywą do nas, z logo-kostką) – nauka. */
 function Laptop() {
   return (
     <G>
-      <Path d="M38 113 L82 113 L86 119 L34 119 Z" fill={METAL} stroke={OUTLINE} strokeWidth={LINE} strokeLinejoin="round" />
-      <Rect x={41} y={92} width={38} height={22} rx={3} fill={TUBE} stroke={OUTLINE} strokeWidth={LINE} />
-      {/* logo: kostka */}
-      <Path d="M54.5 103 L65.5 103" stroke={COAT} strokeWidth={2.6} strokeLinecap="round" />
+      <Rect x={44} y={94} width={32} height={20} rx={3} fill={TUBE} stroke={OUTLINE} strokeWidth={LINE} />
+      <Path d="M40 114 L80 114 L83 118.5 L37 118.5 Z" fill={METAL} stroke={OUTLINE} strokeWidth={LINE} strokeLinejoin="round" />
+      <Path d="M55.5 104 L64.5 104" stroke={COAT} strokeWidth={2.2} strokeLinecap="round" />
       {[
-        [54.2, 101.4],
-        [54.2, 104.6],
-        [65.8, 101.4],
-        [65.8, 104.6],
+        [55.2, 102.6],
+        [55.2, 105.4],
+        [64.8, 102.6],
+        [64.8, 105.4],
       ].map(([x, y]) => (
-        <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.9} fill={COAT} />
+        <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.6} fill={COAT} />
       ))}
-      <Hand wrist={[40.5, 118]} dir={[0, -1]} thumb={1} pose="grip" />
-      <Hand wrist={[79.5, 118]} dir={[0, -1]} thumb={-1} pose="grip" />
     </G>
   );
 }
 
-/** Stos turkusowych książek obok nóg (nauka). */
+/** Stos turkusowych książek obok (nauka). */
 function SideBooks() {
   return (
     <G>
-      <Rect x={88} y={164} width={27} height={9} rx={2} fill={TUBE_DARK} stroke={OUTLINE} strokeWidth={1.8} />
-      <Rect x={91} y={155} width={22} height={9} rx={2} fill={TUBE} stroke={OUTLINE} strokeWidth={1.8} />
-      <Path d="M94 158.5 L108 158.5" stroke={COAT} strokeWidth={1.4} strokeLinecap="round" />
-      <Path d="M92 168.5 L110 168.5" stroke={COAT} strokeWidth={1.4} strokeLinecap="round" />
+      <Rect x={6} y={163} width={26} height={8} rx={2} fill={TUBE_DARK} stroke={OUTLINE} strokeWidth={1.8} />
+      <Rect x={8.5} y={155} width={22} height={8} rx={2} fill={TUBE} stroke={OUTLINE} strokeWidth={1.8} />
+      <Path d="M27 157.8 L27 160.4 M29 165.8 L29 168.4" stroke={COAT} strokeWidth={1.4} strokeLinecap="round" />
     </G>
   );
 }
 
-/** Stos książek, na którym śpi Kostek – złożone dłonie na wierzchu. */
+/** Książki, na których śpi Kostek, i złożone na nich ręce w rękawach. */
 function Books() {
   return (
     <G>
-      <Rect x={30} y={108} width={60} height={11} rx={2.6} fill={TUBE_DARK} stroke={OUTLINE} strokeWidth={LINE} />
-      <Rect x={34} y={97} width={52} height={11} rx={2.6} fill={TUBE} stroke={OUTLINE} strokeWidth={LINE} />
-      <Rect x={36} y={88} width={48} height={9} rx={2.4} fill={COAT} stroke={OUTLINE} strokeWidth={LINE} />
-      <Path d="M36 92.5 L84 92.5" stroke={COAT_SHADE} strokeWidth={1.2} />
-      <Path d="M40 102.5 L80 102.5" stroke={COAT} strokeWidth={1.6} strokeLinecap="round" />
-      <Path d="M36 113.5 L84 113.5" stroke={COAT} strokeWidth={1.6} strokeLinecap="round" />
-      <Hand wrist={[40, 90.5]} dir={[1, 0]} thumb={1} />
-      <Hand wrist={[80, 90.5]} dir={[-1, 0]} thumb={-1} />
+      <Rect x={30} y={106} width={60} height={11} rx={2.6} fill={TUBE_DARK} stroke={OUTLINE} strokeWidth={LINE} />
+      <Rect x={34} y={96} width={52} height={10} rx={2.6} fill={TUBE} stroke={OUTLINE} strokeWidth={LINE} />
+      <Path d="M38 101 L82 101" stroke={COAT} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
+      <Path d="M34 111.5 L86 111.5" stroke={COAT} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
+      {/* złożone ręce */}
+      <Stroke d="M37 91 L56 91" color={COAT} width={7.6} />
+      <Stroke d="M83 91 L64 91" color={COAT} width={7.6} />
     </G>
   );
 }
 
-/** „Z z z” nad głową śpiącego Kostka. */
 function Zzz() {
   return (
     <G>
-      <Path d="M98 22 L106 22 L98 30 L106 30" stroke={TUBE} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d="M107 9 L113 9 L107 15 L113 15" stroke={TUBE} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.75} />
-      <Path d="M100 1 L104 1 L100 5 L104 5" stroke={TUBE} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.5} />
+      <Path d="M92 26 L99 26 L92 33 L99 33" stroke={TUBE} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M101 14 L107 14 L101 20 L107 20" stroke={TUBE} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.8} />
+      <Path d="M109 4 L113.5 4 L109 8.5 L113.5 8.5" stroke={TUBE} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.6} />
     </G>
   );
 }
 
-/** Turkusowy znak zapytania (zamyślenie). */
 function Question() {
-  const d = 'M101 10 Q101 3 107 3 Q113 3 113 9 Q113 13 108 15 L107.5 19';
+  const d = 'M96 13 Q96 6 102 6 Q108 6 108 12 Q108 16 103 17.5 L102.6 21.5';
   return (
     <G>
-      <Path d={d} stroke={OUTLINE} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d={d} stroke={TUBE} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Circle cx={107.5} cy={25.5} r={2.8} fill={TUBE} stroke={OUTLINE} strokeWidth={1.4} />
+      <Path d={d} stroke={TUBE} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Circle cx={102.6} cy={27.5} r={2.1} fill={TUBE} />
     </G>
   );
 }
 
-/** Czerwone kreski radości wokół głowy. */
-function Burst() {
-  const lines: [number, number, number][] = [
-    [196, 45, 53],
-    [214, 46, 52],
-    [176, 45, 51],
-    [-16, 45, 53],
-    [-34, 46, 52],
-    [4, 45, 51],
-  ];
+/** Kreski „!” – radość (koralowe) albo powitanie (turkusowe). */
+function Ticks({ color, sides }: { color: string; sides: (-1 | 1)[] }) {
+  const angles = [-50, -31, -12];
   return (
     <G>
-      {lines.map(([a, r0, r1]) => {
-        const c = Math.cos(rad(a));
-        const s = Math.sin(rad(a));
-        return (
-          <Path
-            key={a}
-            d={`M${60 + r0 * c} ${36 + r0 * s} L${60 + r1 * c} ${36 + r1 * s}`}
-            stroke={BURST}
-            strokeWidth={2.8}
-            strokeLinecap="round"
-          />
-        );
-      })}
-      <Path d="M10 92 l1.6 -4 l1.6 4 l4 1.6 l-4 1.6 l-1.6 4 l-1.6 -4 l-4 -1.6 Z" fill="#FFC542" />
-      <Path d="M106 96 l1.3 -3.2 l1.3 3.2 l3.2 1.3 l-3.2 1.3 l-1.3 3.2 l-1.3 -3.2 l-3.2 -1.3 Z" fill="#FFC542" />
+      {sides.flatMap((s) =>
+        angles.map((a) => {
+          const d: Pt = [s * Math.cos(rad(a)), Math.sin(rad(a))];
+          const c: Pt = [60, 36];
+          return (
+            <Path key={`${s}${a}`} d={line(move(c, d, 37), move(c, d, 43))} stroke={color} strokeWidth={2.6} strokeLinecap="round" />
+          );
+        }),
+      )}
     </G>
   );
 }
 
 export function KostekSvg({ mood, size, framing = 'full', blink = false, wiggle = 0, accessory = null }: KostekRendererProps) {
   const [left, right] = armPoses(mood, wiggle);
-  // przechylenie głowy: zamyślone przy niepokoju, opada we śnie, kołysze się przy machaniu
+  // przechylenie głowy: zamyślone, opada we śnie, kołysze się przy machaniu
   const tilt =
     mood === 'warning'
-      ? -8
+      ? -7
       : mood === 'sleep'
-        ? 12
+        ? 10
         : mood === 'study'
-          ? 4
+          ? 3
           : mood === 'hello'
             ? 3 + wiggle * 3
             : wiggle * 4;
 
-  const handsFree = mood !== 'study' && mood !== 'sleep';
+  const handsFree = mood !== 'study';
   const arms = (
     <G>
-      <Arm shoulder={[37, 89]} side={-1} pose={left} hand={handsFree} />
-      <Arm shoulder={[83, 89]} side={1} pose={right} hand={handsFree} handPose={mood === 'warning' ? 'point' : 'open'} />
+      <Arm shoulder={[41, 85]} side={-1} pose={left} hand={handsFree} />
+      <Arm shoulder={[79, 85]} side={1} pose={right} hand={handsFree} />
     </G>
   );
 
   return (
     <Svg width={size} height={(size * VIEW_HEIGHT[framing]) / 120} viewBox={`0 0 120 ${VIEW_HEIGHT[framing]}`}>
       {/* cień */}
-      <Ellipse cx={60} cy={177} rx={26} ry={3.2} fill="#000000" opacity={0.1} />
+      <Ellipse cx={60} cy={173} rx={24} ry={3} fill="#000000" opacity={0.1} />
 
-      {mood === 'success' && <Burst />}
+      {mood === 'success' && <Ticks color={ACCENT} sides={[-1, 1]} />}
+      {mood === 'hello' && <Ticks color={TUBE} sides={[1]} />}
       {mood === 'study' && <SideBooks />}
 
-      {/* nogi */}
-      <Leg s={-1} />
-      <Leg s={1} />
-
-      <Body />
+      <CoatBack />
+      <Legs />
+      <Skeleton />
+      <CoatFront />
       <Stethoscope />
       {accessory === 'bowtie' && <BowTie />}
 
       {mood === 'sleep' ? (
         <G>
-          {arms}
           <Books />
-          {/* głowa opada na książki */}
-          <G transform={`translate(0 8) rotate(${tilt} 60 76)`}>
+          {/* głowa opada na złożone ręce */}
+          <G transform={`translate(0 12) rotate(${tilt} 60 74)`}>
             <Head mood={mood} blink={blink} accessory={accessory} />
           </G>
           <Zzz />
         </G>
       ) : (
         <G>
-          <G transform={`rotate(${tilt} 60 76)`}>
+          {mood === 'study' && arms}
+          <G transform={`rotate(${tilt} 60 74)`}>
             <Head mood={mood} blink={blink} accessory={accessory} />
           </G>
           {mood === 'warning' && <Question />}
-          {arms}
+          {mood !== 'study' && arms}
           {mood === 'study' && <Laptop />}
         </G>
       )}
