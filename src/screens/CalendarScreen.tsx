@@ -14,7 +14,8 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
+import { useToday } from '@/hooks/useToday';
+import { addDays, formatDateWithWeekday } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, groupUpcoming, type CalendarEvent } from '@/lib/events';
 import { KOSTEK_TEXT } from '@/lib/messages';
 import { enterUp } from '@/theme/motion';
@@ -25,7 +26,7 @@ export function CalendarScreen() {
   const { data: events } = useLiveQuery(listEvents);
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const [mode, setMode] = useState<Mode>('upcoming');
-  const today = todayISO();
+  const today = useToday();
   const [selected, setSelected] = useState(today);
   const [month, setMonth] = useState<MonthValue>(() => {
     const d = new Date();

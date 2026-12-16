@@ -437,7 +437,7 @@ function SettingsTab({ subject }: { subject: SubjectWithData }) {
 
   async function changeMode(mode: GradingMode) {
     if (mode === subject.gradingMode) return;
-    const hasScores = subject.assessments.some((a) => a.score !== null);
+    const hasScores = subject.assessments.some((a) => effectiveScore(a) !== null);
     if (hasScores) {
       const ok = await confirmAsync(
         mode === 'grades' ? 'Liczyć z ocen zamiast z punktów?' : 'Liczyć z punktów zamiast z ocen?',

@@ -38,15 +38,36 @@ export function normalize(raw: Partial<AppData>): AppData {
   };
 }
 
-/** Wczytuje dane przy starcie aplikacji. */
-export async function initStore(p: Persistence): Promise<void> {
+/**
+ * true, gdy zapisanych danych nie udało się odczytać. Wtedy NIC nie zapisujemy –
+ * pusty stan nie może nadpisać prawdziwych danych, które wciąż leżą w pamięci przeglądarki.
+ */
+let loadFailed = false;
+
+export function storeLoadFailed(): boolean {
+  return loadFailed;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Wczytuje dane przy starcie aplikacji (z ponowieniem – Safari potrafi chwilowo odmówić). */
+export async function initStore(p: Persistence, retryDelays: number[] = [300, 1000]): Promise<void> {
   persistence = p;
-  try {
-    const json = await p.load();
-    data = json ? normalize(JSON.parse(json)) : emptyData();
-  } catch (e) {
-    console.warn('Nie udało się wczytać danych', e);
-    data = emptyData();
+  loadFailed = false;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const json = await p.load();
+      data = json ? normalize(JSON.parse(json)) : emptyData();
+      break;
+    } catch (e) {
+      console.warn('Nie udało się wczytać danych', e);
+      if (attempt >= retryDelays.length) {
+        data = emptyData();
+        loadFailed = true;
+        break;
+      }
+      await wait(retryDelays[attempt]);
+    }
   }
   notifyChange();
 }
@@ -81,6 +102,7 @@ export function nextId(draft: AppData): number {
 }
 
 function persist(): Promise<void> {
+  if (loadFailed) return saving;
   const json = JSON.stringify(data);
   // zapisy po kolei, żeby starszy nie nadpisał nowszego
   saving = saving.then(() => persistence?.save(json)).catch((e) => console.warn('Nie udało się zapisać danych', e));

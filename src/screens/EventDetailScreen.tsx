@@ -17,6 +17,7 @@ import { useLiveQuery } from '@/db/useLiveQuery';
 import { formatDateWithWeekday } from '@/lib/dates';
 import { EVENT_TYPES, countdown, reminderSentence } from '@/lib/events';
 import type { KostekMood } from '@/lib/messages';
+import { pluralPl } from '@/lib/plural';
 import { cancelReminder } from '@/services/reminders';
 import { useColors } from '@/theme/colors';
 
@@ -50,7 +51,11 @@ export function EventDetailScreen({ id }: { id: number }) {
   }
 
   const headline =
-    cd.days === 0 ? 'To już dziś!' : cd.days > 0 ? `Zostało ${cd.days} ${cd.unit}` : `Minęło: ${cd.label}`;
+    cd.days === 0
+      ? 'To już dziś!'
+      : cd.days > 0
+        ? `${pluralPl(cd.days, 'Został', 'Zostały', 'Zostało')} ${cd.days} ${cd.unit}`
+        : `Minęło: ${cd.label}`;
 
   async function confirmDelete() {
     if (!(await confirmAsync('Usunąć wpis?', event!.title))) return;

@@ -17,6 +17,7 @@ import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
 import { listEvents } from '@/db/calendar';
 import { addAbsence, deleteAbsence, listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
+import { useToday } from '@/hooks/useToday';
 import { summarizeSubject } from '@/lib/calc';
 import { todayISO } from '@/lib/dates';
 import { countdownEvents } from '@/lib/events';
@@ -39,7 +40,7 @@ export function HomeScreen() {
     [subjects],
   );
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
-  const today = todayISO();
+  const today = useToday();
   const countdowns = countdownEvents(events ?? [], today);
 
   async function quickAbsence(subjectId: number, subjectName: string) {

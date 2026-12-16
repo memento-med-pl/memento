@@ -81,7 +81,12 @@ export async function setGradingMode(id: number, mode: GradingMode): Promise<voi
     const s = d.subjects.find((x) => x.id === id);
     if (!s || s.gradingMode === mode) return;
     s.gradingMode = mode;
-    for (const a of d.assessments) if (a.subjectId === id) a.score = null;
+    for (const a of d.assessments) {
+      if (a.subjectId !== id) continue;
+      // także wcześniejsze podejścia (poprawki) – inaczej np. 12 pkt liczyłoby się jako ocena 12
+      a.score = null;
+      a.previousScores = [];
+    }
   });
 }
 

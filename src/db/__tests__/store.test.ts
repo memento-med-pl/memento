@@ -1,7 +1,7 @@
 import { createEvent, getEvent, listEvents } from '../calendar';
 import { emptyData } from '../model';
 import { loadSampleData } from '../sample';
-import { getData, initStore, normalize, replaceData } from '../store';
+import { getData, initStore, normalize, replaceData, storeLoadFailed } from '../store';
 import {
   addAbsence,
   addAssessment,
@@ -10,7 +10,9 @@ import {
   deleteAssessment,
   deleteSubject,
   listSubjectsWithData,
+  addRetake,
   setAssessmentScore,
+  setGradingMode,
 } from '../subjects';
 
 function memory() {
@@ -124,4 +126,64 @@ describe('magazyn danych', () => {
     expect(n.subjects[0]).toMatchObject({ gradingMode: 'points', passGrade: 3, passPercent: 60 });
     expect(n.assessments[0]).toMatchObject({ required: false, score: 14 });
   });
+});
+
+test('zmiana punkty → oceny czyści też wcześniejsze podejścia (poprawki)', async () => {
+  await initStore(memory());
+  await clearAllData();
+  const id = await createSubject({
+    name: 'Anatomia',
+    absenceLimit: 2,
+    passPercent: 60,
+    assessments: [{ category: 'Kolokwia', name: 'Kolokwium 1', maxPoints: 20, position: 0 }],
+  });
+  const [a] = getData().assessments;
+  await setAssessmentScore(a.id, 12);
+  await addRetake(a.id);
+  await setGradingMode(id, 'grades');
+  const after = getData().assessments[0];
+  expect(after.score).toBeNull();
+  expect(after.previousScores).toEqual([]);
+});
+
+test('gdy odczyt się nie uda, pusty stan nie nadpisuje zapisanych danych', async () => {
+  const saved = JSON.stringify({ ...emptyData(), subjects: [{ id: 1, name: 'Anatomia', absenceLimit: 2, passPercent: 60, createdAt: '' }] });
+  let writes = 0;
+  let loads = 0;
+  const flaky = {
+    load: async () => {
+      loads += 1;
+      throw new Error('Connection to Indexed Database server lost');
+    },
+    save: async () => {
+      writes += 1;
+    },
+  };
+  await initStore(flaky, [0, 0]);
+  expect(loads).toBe(3);
+  expect(storeLoadFailed()).toBe(true);
+  await createSubject({ name: 'Histologia', absenceLimit: 1, passPercent: 60, assessments: [] });
+  expect(writes).toBe(0);
+  // przy kolejnej udanej próbie wszystko wraca
+  await initStore({ load: async () => saved, save: async () => {} });
+  expect(storeLoadFailed()).toBe(false);
+  expect(getData().subjects.map((x) => x.name)).toEqual(['Anatomia']);
+});
+
+test('chwilowy błąd odczytu – druga próba się udaje', async () => {
+  let loads = 0;
+  const saved = JSON.stringify({ ...emptyData(), nextId: 7 });
+  await initStore(
+    {
+      load: async () => {
+        loads += 1;
+        if (loads === 1) throw new Error('chwilowo');
+        return saved;
+      },
+      save: async () => {},
+    },
+    [0],
+  );
+  expect(storeLoadFailed()).toBe(false);
+  expect(getData().nextId).toBe(7);
 });

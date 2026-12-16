@@ -18,9 +18,10 @@ import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useToday } from '@/hooks/useToday';
 import { useVoice } from '@/hooks/useVoice';
 import { effectiveScore, formatNumber, retakePending, summarizeSubject, type SubjectSummary } from '@/lib/calc';
-import { addDays, formatDateWithWeekday, todayISO } from '@/lib/dates';
+import { addDays, formatDateWithWeekday } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, nextTest, type CalendarEvent } from '@/lib/events';
 import { LEVEL_LABEL } from '@/lib/messages';
 import { todayLine, todoItems, type TodoItem } from '@/lib/today';
@@ -34,7 +35,7 @@ export function TodayScreen() {
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
   const { data: events } = useLiveQuery(listEvents);
 
-  const today = todayISO();
+  const today = useToday();
   const tomorrow = addDays(today, 1);
   const all = events ?? [];
   const todays = all.filter((e) => e.date === today).sort(compareEvents);
