@@ -4,12 +4,12 @@ import { Tabs } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/components/ui/Screen';
 import { useColors } from '@/theme/colors';
 import { FONT } from '@/theme/fonts';
 
 // Wysokość pływającego paska + odstęp od dołu (ekrany zakładek zostawiają miejsce: TAB_BAR_SPACE w Screen.tsx).
-const TAB_BAR_HEIGHT = 72;
-const TAB_BAR_GAP = 18;
+
 
 export default function TabsLayout() {
   const c = useColors();

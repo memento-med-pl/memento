@@ -2,7 +2,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Miejsce pod treścią na pływający pasek zakładek (72 px + 18 px odstępu + zapas). */
-export const TAB_BAR_SPACE = 72 + 18 + 20;
+export const TAB_BAR_HEIGHT = 72;
+export const TAB_BAR_GAP = 18;
+export const TAB_BAR_SPACE = TAB_BAR_HEIGHT + TAB_BAR_GAP + 20;
 
 /** Tło + bezpieczne marginesy + przewijanie. `footer` przykleja się do dołu (np. przycisk „Dalej”). */
 export function Screen({

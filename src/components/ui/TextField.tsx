@@ -27,7 +27,7 @@ export function TextField({ label, error, className = '', style, onFocus, onBlur
         accessibilityLabel={label ?? rest.placeholder}
         className="min-h-[52px] rounded-2xl border-2 bg-surface px-4 text-[16px] text-ink dark:bg-surface-dark dark:text-ink-dark"
         // obramowanie: błąd – czerwony, fokus – turkus, zwykle – szare
-        style={[{ fontFamily: FONT.semibold, borderColor: error ? c.level.danger.bar : focused ? c.accent : c.field }, style]}
+        style={[{ fontFamily: FONT.semibold, borderColor: error ? c.level.danger.bar : focused ? c.accent : c.field, outlineStyle: 'none' } as object, style]}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

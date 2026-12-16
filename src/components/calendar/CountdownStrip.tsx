@@ -1,8 +1,9 @@
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
+import { useColors } from '@/theme/colors';
 import { relativeDay } from '@/lib/dates';
-import { EVENT_TYPES, countdown, type CalendarEvent } from '@/lib/events';
+import { countdown, type CalendarEvent } from '@/lib/events';
 
 /** Poziomy pasek kart „ile dni zostało” na ekranie głównym. */
 export function CountdownStrip({
@@ -14,15 +15,17 @@ export function CountdownStrip({
   subjectName: (id: number | null) => string | null;
   onPress: (e: CalendarEvent) => void;
 }) {
+  const c = useColors();
   if (events.length === 0) return null;
   return (
     <View className="gap-2">
-      <AppText variant="heading">Odliczanie</AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}
-        style={{ marginHorizontal: -20 }}>
+      <AppText variant="section">Odliczanie</AppText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }}
+        style={{ marginHorizontal: -18 }}>
         {events.map((e) => {
-          const t = EVENT_TYPES[e.type];
           const cd = countdown(e.date);
+          // bliskie terminy (do tygodnia) turkusowe, dalsze szare
+          const numColor = cd.days <= 7 ? c.accentText : c.muted;
           const sub = subjectName(e.subjectId);
           return (
             <Pressable
@@ -30,15 +33,14 @@ export function CountdownStrip({
               onPress={() => onPress(e)}
               accessibilityRole="button"
               accessibilityLabel={`${e.title}, ${cd.label}`}
-              className="w-[150px] gap-1 rounded-card border p-3 active:opacity-80"
-              style={{ borderColor: t.color + '55', backgroundColor: t.color + '14' }}
+              className="w-[156px] gap-1 rounded-[24px] bg-surface p-4 active:opacity-80 dark:bg-surface-dark"
             >
               <View className="flex-row items-end gap-1">
-                <AppText variant="display" weight="extrabold" style={{ color: t.color }}>
+                <AppText variant="number" style={{ color: numColor }}>
                   {cd.days === 0 ? 'dziś' : cd.days}
                 </AppText>
                 {cd.days !== 0 && (
-                  <AppText variant="label" weight="bold" style={{ color: t.color, marginBottom: 4 }}>
+                  <AppText variant="label" weight="bold" tone="muted" style={{ marginBottom: 6 }}>
                     {cd.unit}
                   </AppText>
                 )}

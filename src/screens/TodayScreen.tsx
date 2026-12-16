@@ -12,6 +12,7 @@ import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ProfileButton } from '@/components/ui/ProfileButton';
 import { Screen } from '@/components/ui/Screen';
 import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
@@ -65,7 +66,6 @@ export function TodayScreen() {
     subjectName,
     subjects: { count: summaries.length, allPassed: summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok') },
   });
-  const initial = settings?.userName?.trim().charAt(0).toUpperCase() ?? '';
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
   return (
@@ -84,21 +84,7 @@ export function TodayScreen() {
           <View className="flex-row items-center gap-2">
             {/* tryb „sama ikona”: Kostek bez dymków, tylko z miną */}
             {settings?.kostekMode === 'icon' && <Kostek mood={line.mood} size={40} framing="bust" />}
-            {/* kółko z inicjałem – otwiera Ustawienia (jak dawniej zębatka) */}
-            <Pressable
-              onPress={() => router.push('/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Ustawienia"
-              className="h-12 w-12 items-center justify-center rounded-full bg-surface active:opacity-80 dark:bg-surface-dark"
-            >
-              {initial ? (
-                <AppText variant="heading" weight="display">
-                  {initial}
-                </AppText>
-              ) : (
-                <Ionicons name="settings-outline" size={22} color={c.ink} />
-              )}
-            </Pressable>
+            <ProfileButton />
           </View>
         </View>
       }

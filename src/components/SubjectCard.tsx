@@ -71,24 +71,24 @@ export function SubjectCard({
   const c = useColors();
   const { points: p, grades: g, absences: a, level } = summary;
   const absColor = c.level[a.level].fg;
+  const absBar = c.level[a.level].bar;
   const st = summary.scoreStatus;
   const ptsLevel =
     summary.required.failed.length > 0 || st === 'impossible' || st === 'danger' ? 'danger' : st === 'warning' ? 'warning' : 'ok';
   const ptsColor = c.level[ptsLevel].fg;
+  const ptsBar = c.level[ptsLevel].bar;
 
   return (
-    <View className="overflow-hidden rounded-card border border-line bg-surface dark:border-line-dark dark:bg-surface-dark">
-      {/* pasek koloru statusu */}
-      <View style={{ height: 5, backgroundColor: c.level[level].fg }} />
+    <View className="overflow-hidden rounded-card bg-surface dark:bg-surface-dark">
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${name}, status: ${level === 'ok' ? 'spokojnie' : level === 'warning' ? 'uwaga' : 'zagrożony'}`}
         accessibilityHint="Otwiera szczegóły przedmiotu"
-        className="gap-4 px-4 pb-3 pt-4 active:opacity-80"
+        className="gap-4 px-[18px] pb-3 pt-[18px] active:opacity-80"
       >
         <View className="flex-row items-center justify-between gap-2">
-          <AppText variant="title" numberOfLines={1} className="flex-1">
+          <AppText variant="section" numberOfLines={1} className="flex-1">
             {name}
           </AppText>
           <StatusPill level={level} />
@@ -96,16 +96,16 @@ export function SubjectCard({
 
         <View className="gap-1.5">
           <View className="flex-row justify-between">
-            <AppText variant="caption" tone="muted">
+            <AppText variant="caption" tone="muted" weight="semibold">
               Nieobecności
             </AppText>
-            <AppText variant="caption">
+            <AppText variant="caption" weight="bold">
               {a.count} / {a.limit} · <AppText variant="caption" style={{ color: absColor }}>{absenceCaption(summary)}</AppText>
             </AppText>
           </View>
           <ProgressBar
             value={a.limit > 0 ? a.count / a.limit : a.count > 0 ? 1 : 0}
-            color={absColor}
+            color={absBar}
             accessibilityLabel={`Nieobecności ${a.count} z ${a.limit}`}
           />
         </View>
@@ -113,10 +113,10 @@ export function SubjectCard({
         {summary.mode === 'grades' && g.status !== 'none' && (
           <View className="gap-1.5">
             <View className="flex-row justify-between">
-              <AppText variant="caption" tone="muted">
+              <AppText variant="caption" tone="muted" weight="semibold">
                 Średnia
               </AppText>
-              <AppText variant="caption">
+              <AppText variant="caption" weight="bold">
                 {g.average !== null ? formatNumber(g.average) : '–'} ·{' '}
                 <AppText variant="caption" style={{ color: ptsColor }}>
                   {gradesCaption(summary)}
@@ -126,7 +126,7 @@ export function SubjectCard({
             <ProgressBar
               value={g.average !== null ? gradeFraction(g.average) : 0}
               marker={gradeFraction(g.target)}
-              color={ptsColor}
+              color={ptsBar}
               accessibilityLabel={`Średnia ${g.average !== null ? formatNumber(g.average) : 'brak ocen'}, potrzeba ${formatNumber(g.target)}`}
             />
           </View>
@@ -135,10 +135,10 @@ export function SubjectCard({
         {summary.mode === 'points' && p.status !== 'none' && (
           <View className="gap-1.5">
             <View className="flex-row justify-between">
-              <AppText variant="caption" tone="muted">
+              <AppText variant="caption" tone="muted" weight="semibold">
                 Punkty
               </AppText>
-              <AppText variant="caption">
+              <AppText variant="caption" weight="bold">
                 {formatNumber(p.earned)} / {formatNumber(p.total)} ·{' '}
                 <AppText variant="caption" style={{ color: ptsColor }}>
                   {pointsCaption(summary)}
@@ -148,14 +148,14 @@ export function SubjectCard({
             <ProgressBar
               value={p.total > 0 ? p.earned / p.total : 0}
               marker={p.total > 0 ? p.threshold / p.total : undefined}
-              color={ptsColor}
+              color={ptsBar}
               accessibilityLabel={`Punkty ${formatNumber(p.earned)} z ${formatNumber(p.total)}, próg ${formatNumber(p.threshold)}`}
             />
           </View>
         )}
 
       </Pressable>
-      <View className="gap-3 px-4 pb-4">
+      <View className="gap-3 px-[18px] pb-[18px]">
         <View className="flex-row flex-wrap gap-2">
           <Button
             label="nieobecność"

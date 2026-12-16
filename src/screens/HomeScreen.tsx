@@ -10,7 +10,8 @@ import { KostekSays } from '@/components/kostek/KostekSays';
 import { QuickScore } from '@/components/QuickScore';
 import { SubjectCard } from '@/components/SubjectCard';
 import { AppText } from '@/components/ui/AppText';
-import { Button, IconButton } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+import { ProfileButton } from '@/components/ui/ProfileButton';
 import { Screen } from '@/components/ui/Screen';
 import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
 import { listEvents } from '@/db/calendar';
@@ -52,12 +53,13 @@ export function HomeScreen() {
   return (
     <View className="flex-1">
       <Screen
+        tabs
         header={
-          <View className="flex-row items-center justify-between px-5 pt-2">
-            <AppText variant="title" tone="accent" accessibilityRole="header">
+          <View className="flex-row items-center justify-between px-[18px] pt-3">
+            <AppText variant="title" accessibilityRole="header">
               memento
             </AppText>
-            <IconButton icon="settings-outline" label="Ustawienia" tone="muted" onPress={() => router.push('/settings')} />
+            <ProfileButton />
           </View>
         }
       >
@@ -70,7 +72,7 @@ export function HomeScreen() {
           subjectName={subjectName}
           onPress={(e) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } })}
         />
-        {items.length > 0 && <AppText variant="heading">Przedmioty</AppText>}
+        {items.length > 0 && <AppText variant="section">Przedmioty</AppText>}
 
         {items.map((it, i) => (
           <Animated.View key={it.subject.id} entering={enterUp(i)}>
@@ -105,7 +107,7 @@ export function HomeScreen() {
         {/* miejsce na pasek „Cofnij” */}
         <View style={{ height: snack.state ? 64 : 0 }} />
       </Screen>
-      <Snackbar snack={snack} />
+      <Snackbar snack={snack} tabs />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enterUp, fadeOut } from '@/theme/motion';
 
 import { AppText } from './AppText';
+import { TAB_BAR_GAP, TAB_BAR_HEIGHT } from './Screen';
 
 type SnackState = { id: number; text: string; actionLabel?: string; onAction?: () => void } | null;
 
@@ -36,17 +37,18 @@ export function useSnackbar(durationMs = 5000) {
   return { state, show, hide };
 }
 
-export function Snackbar({ snack }: { snack: ReturnType<typeof useSnackbar> }) {
+/** `tabs` – ekran z pływającym paskiem zakładek: pasek „Cofnij” pojawia się nad nim. */
+export function Snackbar({ snack, tabs = false }: { snack: ReturnType<typeof useSnackbar>; tabs?: boolean }) {
   const insets = useSafeAreaInsets();
   const s = snack.state;
   if (!s) return null;
   return (
-    <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0 px-4" style={{ paddingBottom: insets.bottom + 12 }}>
+    <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0 px-[14px]" style={{ paddingBottom: insets.bottom + (tabs ? TAB_BAR_HEIGHT + TAB_BAR_GAP + 12 : 12) }}>
       <Animated.View
         key={s.id}
         entering={enterUp()}
         exiting={fadeOut}
-        className="flex-row items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 dark:bg-surface-dark"
+        className="flex-row items-center gap-3 rounded-[20px] bg-ink py-2 pl-4 pr-2 dark:bg-surface-dark"
       >
         <AppText variant="label" className="flex-1" style={{ color: '#FFFFFF' }}>
           {s.text}

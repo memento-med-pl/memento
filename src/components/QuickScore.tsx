@@ -44,6 +44,7 @@ export function QuickScore({
   const [newMax, setNewMax] = useState(String(kinds[0]?.defaultMax ?? 10));
   const [points, setPoints] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [pointsFocused, setPointsFocused] = useState(false);
 
   const item: Assessment | undefined = pending.find((a) => a.id === chosen);
   const isNew = chosen === NEW;
@@ -102,7 +103,7 @@ export function QuickScore({
   }
 
   return (
-    <View className="gap-3 rounded-2xl bg-canvas p-3 dark:bg-canvas-dark">
+    <View className="gap-3 rounded-[20px] bg-canvas p-4 dark:bg-canvas-dark">
       <AppText variant="label" weight="bold">
         {grades ? 'Za co ocena?' : 'Za co punkty?'}
       </AppText>
@@ -179,10 +180,10 @@ export function QuickScore({
                 accessibilityRole="button"
                 accessibilityLabel={`Ocena ${formatNumber(g)}`}
                 onPress={() => save(g)}
-                className="h-12 min-w-[52px] items-center justify-center rounded-2xl border px-3 active:opacity-70"
+                className="h-12 min-w-[52px] items-center justify-center rounded-2xl border-2 px-3 active:opacity-70"
                 style={{
                   backgroundColor: g < 3 ? c.level.danger.bg : g >= 4.5 ? c.level.ok.bg : c.surface,
-                  borderColor: g < 3 ? c.level.danger.fg : g >= 4.5 ? c.level.ok.fg : c.line,
+                  borderColor: g < 3 ? c.level.danger.bar : g >= 4.5 ? c.level.ok.bar : c.field,
                 }}
               >
                 <AppText variant="heading" style={{ color: g < 3 ? c.level.danger.fg : g >= 4.5 ? c.level.ok.fg : c.ink }}>
@@ -207,8 +208,11 @@ export function QuickScore({
             placeholder="–"
             placeholderTextColor={c.muted}
             accessibilityLabel="Ile punktów"
-            className="h-12 w-[84px] rounded-xl border border-line bg-surface text-center text-[18px] text-ink dark:border-line-dark dark:bg-surface-dark dark:text-ink-dark"
-            style={{ fontFamily: FONT.bold }}
+            className="h-[52px] w-[84px] rounded-2xl border-2 border-field bg-surface text-center text-[18px] text-ink dark:border-field-dark dark:bg-surface-dark dark:text-ink-dark"
+            onFocus={() => setPointsFocused(true)}
+            onBlur={() => setPointsFocused(false)}
+            // fokus – turkusowe obramowanie (zamiast obwódki przeglądarki)
+            style={{ fontFamily: FONT.display, borderColor: pointsFocused ? c.accent : c.field, outlineStyle: 'none' } as object}
           />
           <AppText variant="label" tone="muted" className="flex-1">
             {item ? `/ ${formatNumber(item.maxPoints)} pkt` : isNew ? `/ ${newMax || '?'} pkt` : ''}

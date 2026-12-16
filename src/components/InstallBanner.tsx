@@ -16,9 +16,9 @@ export function InstallBanner() {
       onPress={() => router.push('/install')}
       accessibilityRole="button"
       accessibilityLabel="Dodaj memento do ekranu początkowego. Pokaż jak"
-      className="flex-row items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 active:opacity-80 dark:bg-accent-soft-dark"
+      className="flex-row items-center gap-3 rounded-item bg-accent-soft px-4 py-3.5 active:opacity-80 dark:bg-accent-soft-dark"
     >
-      <Ionicons name="phone-portrait-outline" size={22} color={c.accent} />
+      <Ionicons name="phone-portrait-outline" size={22} color={c.accentText} />
       <View className="flex-1">
         <AppText variant="label" weight="bold">
           Dodaj memento do ekranu początkowego
