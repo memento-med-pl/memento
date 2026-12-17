@@ -191,7 +191,7 @@ function calmSentence(subjectName: string, s: SubjectSummary, v?: Voice): string
   }
   if (base === 'passed' && s.required.pending.length > 0) return `Próg już masz. ${requiredPendingSentence(s.required.pending)}`;
   if (base === 'none') return 'Nie ma jeszcze wyników. Wpisz pierwszy, a ja policzę resztę.';
-  const calm = 'Spokojnie, idzie dobrze.';
+  const calm = 'Dobrze to wygląda.';
   if (s.mode === 'grades') {
     const gs = s.grades;
     if (gs.pendingCount <= 1) return `${gradesSentence(gs)} ${calm}`;

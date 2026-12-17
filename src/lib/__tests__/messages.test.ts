@@ -32,7 +32,7 @@ describe('Kostek – teksty', () => {
     const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(60, 38), a(20), a(20)]);
     expect(subjectLine('Anatomia', ok)).toEqual({
       mood: 'hello',
-      text: 'Do progu zostało 12 pkt, czyli średnio 30% z każdego zaliczenia. Spokojnie, idzie dobrze.',
+      text: 'Do progu zostało 12 pkt, czyli średnio 30% z każdego zaliczenia. Dobrze to wygląda.',
     });
   });
 
