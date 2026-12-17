@@ -43,7 +43,7 @@ function gradesCaption(s: SubjectSummary): string {
 
 function absenceCaption(s: SubjectSummary): string {
   const a = s.absences;
-  if (a.count > a.limit) return 'ponad limit';
+  if (a.count > a.limit) return a.notMadeUp > 0 ? 'ponad limit' : 'ponad limit · odrobione';
   if (a.notMadeUp > 0) return `do odrobienia: ${a.notMadeUp}`;
   if (a.count > 0 && a.count >= a.limit) return 'limit wykorzystany';
   return a.limit === 0 ? 'bez nieobecności' : `można jeszcze ${a.left}`;

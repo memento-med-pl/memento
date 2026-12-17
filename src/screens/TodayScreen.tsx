@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { DateTile, EventRow } from '@/components/calendar/EventRow';
+import { DateTile, EventRow, NeedLine } from '@/components/calendar/EventRow';
 import { Kostek } from '@/components/kostek/Kostek';
+import { ScorePrompt } from '@/components/ScorePrompt';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { AppText } from '@/components/ui/AppText';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -24,6 +25,7 @@ import { effectiveScore, formatNumber, retakePending, summarizeSubject, type Sub
 import { addDays, formatDateWithWeekday } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, countdown, isTest, nextTest, type CalendarEvent } from '@/lib/events';
 import { LEVEL_LABEL } from '@/lib/messages';
+import { neededFor } from '@/lib/need';
 import { todayLine, todoItems, type TodoItem } from '@/lib/today';
 import type { Assessment } from '@/lib/types';
 import { useColors } from '@/theme/colors';
@@ -48,6 +50,28 @@ export function TodayScreen() {
   // gdy bliższy sprawdzian jest już wyżej/niżej na liście, ta karta pokazuje „następny”, nie „najbliższy”
   const testLabel = all.some((e) => isTest(e.type) && e.date >= today && e.date <= soonEnd) ? 'Następny sprawdzian' : 'Najbliższy sprawdzian';
   const subjectName = (id: number | null) => subjects?.find((s) => s.id === id)?.name ?? null;
+  // termin połączony z pozycją w przedmiocie → przedmiot i pozycja
+  const linked = (e: CalendarEvent) => {
+    if (e.assessmentId === null) return null;
+    const subject = subjects?.find((s) => s.id === e.subjectId);
+    const assessment = subject?.assessments.find((a) => a.id === e.assessmentId);
+    return subject && assessment ? { subject, assessment } : null;
+  };
+  // „Ile potrzebuję z tego sprawdzianu?”
+  const needOf = (e: CalendarEvent) => {
+    const l = linked(e);
+    return l ? neededFor(l.subject, l.subject.assessments, l.assessment) : null;
+  };
+  // „Wpisz wyniki”: sprawdzian był (do 2 tygodni temu), a wyniku jeszcze nie ma – po jednej karcie na pozycję
+  // (poprawka w toku się nie liczy – stary termin to nie termin poprawy)
+  const toScore: { event: CalendarEvent; subject: NonNullable<typeof subjects>[number]; assessment: Assessment }[] = [];
+  for (const e of [...all].sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))) {
+    if (e.date >= today || e.date < addDays(today, -14)) continue;
+    const l = linked(e);
+    if (!l || l.assessment.score !== null || l.assessment.previousScores.length > 0) continue;
+    if (toScore.some((x) => x.assessment.id === l.assessment.id)) continue;
+    toScore.push({ event: e, ...l });
+  }
 
   const summaries = useMemo(
     () =>
@@ -73,6 +97,7 @@ export function TodayScreen() {
     subjectName,
     subjects: { count: summaries.length, allPassed: summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok') },
   });
+  const testNeed = test ? needOf(test) : null;
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
 
   return (
@@ -97,7 +122,7 @@ export function TodayScreen() {
         <Pressable
           onPress={() => open(test)}
           accessibilityRole="button"
-          accessibilityLabel={`${testLabel}: ${test.title}, ${countdown(test.date).label}`}
+          accessibilityLabel={`${testLabel}: ${test.title}, ${countdown(test.date).label}${testNeed ? `. ${testNeed.text}` : ''}`}
           className="flex-row items-center gap-4 rounded-card bg-surface p-[18px] active:opacity-80 dark:bg-surface-dark"
         >
           <DateTile date={test.date} size="large" />
@@ -111,8 +136,17 @@ export function TodayScreen() {
             <AppText variant="caption" tone="muted">
               {[formatDateWithWeekday(test.date), test.time, subjectName(test.subjectId)].filter(Boolean).join(' · ')}
             </AppText>
+            {testNeed && <NeedLine need={testNeed} />}
           </View>
         </Pressable>
+      )}
+
+      {toScore.length > 0 && (
+        <Section title="Wpisz wyniki">
+          {toScore.map((x) => (
+            <ScorePrompt key={x.assessment.id} event={x.event} subject={x.subject} assessment={x.assessment} />
+          ))}
+        </Section>
       )}
 
       <Section title="Dziś">
@@ -130,7 +164,7 @@ export function TodayScreen() {
             />
           </Card>
         ) : (
-          todays.map((e) => <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} />)
+          todays.map((e) => <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} need={needOf(e)} />)
         )}
       </Section>
 
@@ -138,14 +172,14 @@ export function TodayScreen() {
         {tomorrows.length === 0 ? (
           <AppText tone="muted">Jutro na razie nic.</AppText>
         ) : (
-          tomorrows.map((e) => <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} />)
+          tomorrows.map((e) => <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} need={needOf(e)} />)
         )}
       </Section>
 
       {soon.length > 0 && (
         <Section title="Wkrótce">
           {soon.map((e) => (
-            <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} showDate />
+            <EventRow key={e.id} event={e} subjectName={subjectName(e.subjectId)} onPress={() => open(e)} need={needOf(e)} showDate />
           ))}
         </Section>
       )}

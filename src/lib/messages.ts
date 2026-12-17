@@ -145,8 +145,9 @@ export function requiredSentence(r: RequiredSummary): string | null {
 
 /** Zdanie o nieobecnościach albo null, gdy nie ma o czym mówić. */
 export function absenceSentence(a: AbsenceSummary): string | null {
+  if (a.notMadeUp === 0) return null;
   if (a.count > a.limit) {
-    return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}. Trzeba porozmawiać z prowadzącym.`;
+    return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}, do odrobienia: ${a.notMadeUp}. Trzeba porozmawiać z prowadzącym.`;
   }
   if (a.count > 0 && a.count >= a.limit && a.notMadeUp > 0) {
     return `Limit nieobecności wykorzystany (${a.count} z ${a.limit}), do odrobienia: ${a.notMadeUp}. Sprawdź zasady odrabiania.`;

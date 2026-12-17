@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { formatDateWithWeekday, parseISODate, relativeDay } from '@/lib/dates';
 import { EVENT_TYPES, countdown, type CalendarEvent } from '@/lib/events';
+import type { Need } from '@/lib/need';
 import { useColors } from '@/theme/colors';
 
 /**
@@ -95,11 +96,14 @@ export function EventRow({
   subjectName,
   onPress,
   showDate = false,
+  need = null,
 }: {
   event: CalendarEvent;
   subjectName?: string | null;
   onPress: () => void;
   showDate?: boolean;
+  /** „Ile potrzebuję z tego sprawdzianu” – pod opisem (tylko przy połączonej pozycji bez wyniku). */
+  need?: Need | null;
 }) {
   const c = useColors();
   const t = EVENT_TYPES[event.type];
@@ -111,7 +115,7 @@ export function EventRow({
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${[showDate ? relativeDay(event.date) : null, event.time, t.label, subjectName]
         .filter(Boolean)
-        .join(' · ')}, ${cd.label}`}
+        .join(' · ')}, ${cd.label}${need ? `. ${need.text}` : ''}`}
       className="flex-row items-center gap-3 rounded-item bg-surface p-3 active:opacity-80 dark:bg-surface-dark"
     >
       <DateTile date={event.date} />
@@ -124,6 +128,7 @@ export function EventRow({
             {meta}
           </AppText>
         ) : null}
+        {need && <NeedLine need={need} />}
       </View>
       {/* rodzaj wpisu: etykieta ze słowem, kolor rodzaju tylko jako mała kropka */}
       <View className="max-w-[118px] flex-row items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1.5 dark:bg-canvas-dark">
@@ -133,5 +138,20 @@ export function EventRow({
         </AppText>
       </View>
     </Pressable>
+  );
+}
+
+/** Linijka „Na zaliczenie potrzebujesz min. 12/20 pkt” – turkus; „już masz” – zielony; „nie da się” – czerwony. */
+export function NeedLine({ need, large = false }: { need: Need; large?: boolean }) {
+  const c = useColors();
+  const color = need.kind === 'impossible' ? c.level.danger.fg : need.kind === 'passed' ? c.level.ok.fg : c.accentText;
+  const icon = need.kind === 'impossible' ? 'alert-circle-outline' : need.kind === 'passed' ? 'checkmark-circle-outline' : 'flag-outline';
+  return (
+    <View className="flex-row items-start gap-1">
+      <Ionicons name={icon} size={large ? 16 : 13} color={color} style={{ marginTop: large ? 2 : 2 }} />
+      <AppText variant={large ? 'label' : 'caption'} weight="bold" className="flex-1" style={{ color }}>
+        {need.text}
+      </AppText>
+    </View>
   );
 }

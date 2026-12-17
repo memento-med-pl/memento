@@ -119,16 +119,20 @@ describe('summarizeAbsences', () => {
     expect(summarizeAbsences([abs(true), abs(true)], 2).level).toBe('ok');
   });
 
-  it('więcej niż limit → zagrożony', () => {
-    const s = summarizeAbsences([abs(true), abs(true), abs(true)], 2);
+  it('więcej niż limit i coś do odrobienia → zagrożony', () => {
+    const s = summarizeAbsences([abs(true), abs(true), abs(false)], 2);
     expect(s.level).toBe('danger');
     expect(s.left).toBe(0);
+  });
+
+  it('więcej niż limit, ale wszystko odrobione → spokojnie', () => {
+    expect(summarizeAbsences([abs(true), abs(true), abs(true)], 2).level).toBe('ok');
   });
 });
 
 describe('summarizeSubject / worstLevel / urgencyScore', () => {
   it('bierze gorszy z dwóch statusów', () => {
-    const s = summarizeSubject({ absenceLimit: 1, passPercent: 50 }, [{ madeUp: true }, { madeUp: true }], [
+    const s = summarizeSubject({ absenceLimit: 1, passPercent: 50 }, [{ madeUp: true }, { madeUp: false }], [
       a(10, 10),
     ]);
     expect(s.points.status).toBe('passed');
@@ -148,7 +152,7 @@ describe('summarizeSubject / worstLevel / urgencyScore', () => {
   });
 
   it('zagrożony jest pilniejszy niż uwaga', () => {
-    const danger = summarizeSubject({ absenceLimit: 0, passPercent: 50 }, [{ madeUp: true }], []);
+    const danger = summarizeSubject({ absenceLimit: 0, passPercent: 50 }, [{ madeUp: false }], []);
     const warn = summarizeSubject({ absenceLimit: 3, passPercent: 70 }, [], [a(100)]);
     expect(urgencyScore(danger)).toBeGreaterThan(urgencyScore(warn));
   });

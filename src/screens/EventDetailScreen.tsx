@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { DateTile } from '@/components/calendar/EventRow';
+import { DateTile, NeedLine } from '@/components/calendar/EventRow';
 import { KostekSays } from '@/components/kostek/KostekSays';
 import { ScoreRow } from '@/components/ScoreRow';
 import { AppText } from '@/components/ui/AppText';
@@ -17,6 +17,7 @@ import { useLiveQuery } from '@/db/useLiveQuery';
 import { formatDateWithWeekday } from '@/lib/dates';
 import { EVENT_TYPES, countdown, reminderSentence } from '@/lib/events';
 import type { KostekMood } from '@/lib/messages';
+import { neededFor } from '@/lib/need';
 import { pluralPl } from '@/lib/plural';
 import { cancelReminder } from '@/services/reminders';
 import { useColors } from '@/theme/colors';
@@ -37,6 +38,8 @@ export function EventDetailScreen({ id }: { id: number }) {
   const subject = subjects?.find((s) => s.id === event.subjectId) ?? null;
   const assessment = subject?.assessments.find((a) => a.id === event.assessmentId) ?? null;
   const cd = countdown(event.date);
+  // „Ile potrzebuję z tego sprawdzianu?” – tylko przed terminem (i w dniu)
+  const need = subject && assessment && cd.days >= 0 ? neededFor(subject, subject.assessments, assessment) : null;
 
   // Kostek tylko przy zbliżającym się sprawdzianie albo gdy po nim brakuje wyniku.
   let kostek: { mood: KostekMood; text: string } | null = null;
@@ -117,7 +120,17 @@ export function EventDetailScreen({ id }: { id: number }) {
           <AppText variant="heading" className="px-1">
             Wynik
           </AppText>
-          <ScoreRow assessment={assessment} />
+          {need && (
+            <View className="px-1 pb-1">
+              <NeedLine need={need} large />
+            </View>
+          )}
+          <ScoreRow
+            assessment={assessment}
+            mode={subject?.gradingMode}
+            passPercent={subject?.passPercent}
+            subjectName={subject?.name}
+          />
         </Card>
       )}
 

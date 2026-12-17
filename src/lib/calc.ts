@@ -247,11 +247,9 @@ export function summarizeAbsences(
   const notMadeUp = absences.filter((a) => !a.madeUp).length;
   const left = Math.max(0, limit - count);
 
+  // Wszystko odrobione = spokój – także gdy nieobecności było więcej niż limit.
   let level: Level = 'ok';
-  if (count > limit) level = 'danger';
-  // Wykorzystany limit to ostrzeżenie tylko wtedy, gdy coś zostało do odrobienia.
-  // Wszystko odrobione = spokój.
-  else if (notMadeUp > 0) level = 'warning';
+  if (notMadeUp > 0) level = count > limit ? 'danger' : 'warning';
 
   return { count, limit, notMadeUp, left, level };
 }

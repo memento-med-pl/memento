@@ -35,12 +35,12 @@ export function todoItems(
     }
     const ab = sum.absences;
     const toMakeUp = countPl(ab.notMadeUp, 'nieobecność', 'nieobecności', 'nieobecności');
-    if (ab.count > ab.limit) {
-      // jedna sprawa zamiast dwóch: przekroczony limit + ile zostało do odrobienia
+    if (ab.count > ab.limit && ab.notMadeUp > 0) {
+      // jedna sprawa zamiast dwóch: przekroczony limit + ile zostało do odrobienia (wszystko odrobione = brak sprawy)
       out.push({
         key: `${s.id}-abs-over`,
         subjectId: s.id,
-        text: `${s.name}: przekroczony limit nieobecności${ab.notMadeUp > 0 ? ` (do odrobienia ${toMakeUp})` : ''}`,
+        text: `${s.name}: przekroczony limit nieobecności (do odrobienia ${toMakeUp})`,
         level: 'danger',
       });
     } else if (ab.notMadeUp > 0) {

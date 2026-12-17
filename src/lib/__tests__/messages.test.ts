@@ -23,7 +23,7 @@ describe('Kostek – teksty', () => {
     const s = summarizeSubject({ absenceLimit: 1, passPercent: 50 }, [{ madeUp: false }, { madeUp: false }], [a(100)]);
     const line = subjectLine('Histologia', s, { seed: 3 });
     expect(line?.mood).toBe('warning');
-    expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 z 1.')).toBe(true);
+    expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 z 1, do odrobienia: 2.')).toBe(true);
   });
 
   it('gdy wszystko idzie zwyczajnie – Kostek milczy', () => {
