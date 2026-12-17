@@ -35,9 +35,9 @@ import {
 import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useVoice } from '@/hooks/useVoice';
-import { effectiveScore, formatNumber, gradeFraction, summarizeAbsences, summarizeSubject, type SubjectSummary } from '@/lib/calc';
+import { effectiveScore, formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
-import { absencesTabLine, subjectLine } from '@/lib/messages';
+import { subjectLine } from '@/lib/messages';
 import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
 import { markAbsenceMadeUp, recordAbsence } from '@/services/scoring';
 import { useColors } from '@/theme/colors';
@@ -249,12 +249,6 @@ function AbsencesTab({
         />
       )}
 
-      {/* zwykła podpowiedź – Kostek jest już na górze ekranu, drugi raz go nie pokazujemy */}
-      {!adding && (
-        <AppText variant="label" tone="muted" className="px-1">
-          {absencesTabLine(summarizeAbsences(subject.absences, subject.absenceLimit)).text}
-        </AppText>
-      )}
 
       {subject.absences.map((a) => (
         <Card key={a.id} className="flex-row items-center gap-2 rounded-item py-2 pl-2 pr-1">
