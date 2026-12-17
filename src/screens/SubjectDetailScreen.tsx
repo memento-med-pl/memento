@@ -29,7 +29,6 @@ import {
   deleteAssessment,
   deleteSubject,
   getSubjectWithData,
-  setAbsenceMadeUp,
   setGradingMode,
   updateSubject,
   type SubjectWithData,
@@ -41,6 +40,7 @@ import { effectiveScore, formatNumber, gradeFraction, summarizeSubject, type Sub
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
 import { KOSTEK_TEXT, subjectLine } from '@/lib/messages';
 import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
+import { markAbsenceMadeUp } from '@/services/scoring';
 import { useColors } from '@/theme/colors';
 import { enterUp } from '@/theme/motion';
 
@@ -76,13 +76,13 @@ export function SubjectDetailScreen({
     );
   }
 
-  // Kostek tylko przy sukcesie albo ostrzeżeniu – i mały, żeby nie zasłaniał wyników.
+  // Kostek zawsze na górze – przy ostrzeżeniu konkret, a gdy wszystko gra – spokojny.
   const line = subjectLine(subject.name, summary, voice);
 
   return (
     <View className="flex-1">
       <Screen header={<ScreenHeader large title={subject.name} right={<StatusPill level={summary.level} />} />}>
-        {line && <KostekSays mood={line.mood} text={line.text} size={60} />}
+        <KostekSays mood={line.mood} text={line.text} size={60} />
         <Overview summary={summary} />
         <SegmentedControl
           value={tab}
@@ -260,7 +260,7 @@ function AbsencesTab({
             accessibilityState={{ checked: a.madeUp }}
             aria-checked={a.madeUp}
             accessibilityLabel={`${formatDateWithWeekday(a.date)}, odrobione`}
-            onPress={() => setAbsenceMadeUp(a.id, !a.madeUp)}
+            onPress={() => markAbsenceMadeUp(a, subject, !a.madeUp)}
             className="min-h-[48px] flex-1 flex-row items-center gap-3 rounded-xl px-2 active:bg-line dark:active:bg-line-dark"
           >
             <Ionicons

@@ -3,6 +3,7 @@
 
 import { formatNumber } from './calc';
 import { g, jokeTime, type KostekMood, type Voice } from './messages';
+import { countPl, pluralPl } from './plural';
 import { PASS_GRADE, type GradingMode } from './types';
 
 export type KostekReaction = { mood: KostekMood; text: string; durationMs: number };
@@ -51,4 +52,15 @@ export function reactionForScore(e: ScoreEvent): KostekReaction {
     return { mood: 'success', text: `${what}. ${tail}`, durationMs: 5000 };
   }
   return { mood: 'success', text: `Zaliczone: ${what}. Odhaczam.`, durationMs: 3500 };
+}
+
+/** Reakcja na odhaczenie odrobionej nieobecności. `left` – ile jeszcze zostało do odrobienia w tym przedmiocie. */
+export function reactionForMadeUp(e: { subjectName: string; left: number; voice?: Voice }): KostekReaction {
+  if (e.left > 0) {
+    const verb = pluralPl(e.left, 'została', 'zostały', 'zostało');
+    const n = countPl(e.left, 'nieobecność', 'nieobecności', 'nieobecności');
+    return { mood: 'success', text: `Super, odrobione! ${e.subjectName}: do odrobienia ${verb} jeszcze ${n}.`, durationMs: 4000 };
+  }
+  const tail = jokeTime(e.voice) ? ' Wszystkie kości na swoim miejscu.' : ' Dobra robota.';
+  return { mood: 'success', text: `Super! ${e.subjectName}: wszystkie nieobecności odrobione.${tail}`, durationMs: 4500 };
 }

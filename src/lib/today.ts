@@ -124,7 +124,7 @@ export function todayLine(input: {
   }
 
   if (input.subjects.count > 0 && input.subjects.allPassed) {
-    return { mood: 'success', text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek.' };
+    return { mood: 'hello', text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek – teraz spokojnie.' };
   }
 
   if (input.today.length > 0) {

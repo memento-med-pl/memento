@@ -1,9 +1,9 @@
 // Zapis wyniku + krótka reakcja Kostka (sukces albo ostrzeżenie).
 
 import { getData } from '@/db/store';
-import { setAssessmentScore } from '@/db/subjects';
-import { reactionForScore } from '@/lib/reactions';
-import type { Assessment, Subject } from '@/lib/types';
+import { setAbsenceMadeUp, setAssessmentScore } from '@/db/subjects';
+import { reactionForMadeUp, reactionForScore } from '@/lib/reactions';
+import type { Absence, Assessment, Subject } from '@/lib/types';
 
 import { showReaction } from './kostekReaction';
 
@@ -28,6 +28,26 @@ export async function recordScore(
       subjectName: subject.name,
       voice: { name: settings.userName, form: settings.addressForm, seed: Math.floor(Date.now() / 1000) },
       retake: (a.previousScores?.length ?? 0) > 0,
+    }),
+  );
+}
+
+/** Odhaczenie odrobionej nieobecności + „Super!” od Kostka (tylko przy odhaczaniu, nie przy cofaniu). */
+export async function markAbsenceMadeUp(
+  absence: Pick<Absence, 'id'>,
+  subject: Pick<Subject, 'name'> & { absences: Pick<Absence, 'id' | 'madeUp'>[] },
+  madeUp: boolean,
+): Promise<void> {
+  await setAbsenceMadeUp(absence.id, madeUp);
+  if (!madeUp) return;
+  const settings = getData().settings;
+  if (settings.kostekMode !== 'full') return;
+  const left = subject.absences.filter((a) => a.id !== absence.id && !a.madeUp).length;
+  showReaction(
+    reactionForMadeUp({
+      subjectName: subject.name,
+      left,
+      voice: { name: settings.userName, form: settings.addressForm, seed: Math.floor(Date.now() / 1000) },
     }),
   );
 }

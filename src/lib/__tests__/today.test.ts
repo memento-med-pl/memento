@@ -82,8 +82,8 @@ describe('ekran Dziś', () => {
 
   it('sukces: wszystko zaliczone', () => {
     expect(todayLine({ ...base, subjects: { count: 3, allPassed: true } })).toEqual({
-      mood: 'success',
-      text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek.',
+      mood: 'hello',
+      text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek – teraz spokojnie.',
     });
   });
 });

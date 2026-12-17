@@ -84,17 +84,17 @@ describe('musi być zaliczone', () => {
     expect(s.grades.status).toBe('passed');
     expect(s.scoreStatus).toBe('ok');
     expect(s.level).toBe('ok');
-    // zwyczajny stan – Kostek milczy, obowiązkowe widać w podsumowaniu
-    expect(subjectLine('Łacina', s)).toBeNull();
+    // zwyczajny stan – Kostek spokojnie przypomina o obowiązkowym
+    expect(subjectLine('Łacina', s)).toEqual({ mood: 'hello', text: 'Próg już masz. Zostało jeszcze obowiązkowe: Egzamin.' });
   });
 
-  it('wszystko zaliczone = świętujemy', () => {
+  it('wszystko zaliczone = spokój', () => {
     const s = summarizeSubject({ absenceLimit: 2, passPercent: 50, gradingMode: 'grades', passGrade: 3 }, [], [
       g(4),
       g(3, { required: true, name: 'Egzamin' }),
     ]);
     expect(s.scoreStatus).toBe('passed');
-    expect(subjectLine('Łacina', s, { seed: 1 })).toEqual({ mood: 'success', text: 'Łacina: wyniki zaliczone. Odhaczam.' });
+    expect(subjectLine('Łacina', s, { seed: 1 })).toEqual({ mood: 'hello', text: 'Łacina: wszystko zaliczone. Możesz odetchnąć.' });
   });
 
   it('kilka do poprawy', () => {

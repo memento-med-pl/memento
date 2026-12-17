@@ -35,3 +35,14 @@ describe('Kostek reaguje na wynik', () => {
     expect(reactionForScore({ ...base, score: 3, retake: true }).text).toBe('Poprawka zaliczona: Trójka – Kolokwium 1, Łacina. Odhaczam.');
   });
 });
+
+describe('reakcja na odrobioną nieobecność', () => {
+  const { reactionForMadeUp } = require('../reactions');
+  it('mówi „super” i ile jeszcze zostało', () => {
+    expect(reactionForMadeUp({ subjectName: 'Anatomia', left: 2, voice: { seed: 1 } }).text).toBe(
+      'Super, odrobione! Anatomia: do odrobienia zostały jeszcze 2 nieobecności.',
+    );
+    const all = reactionForMadeUp({ subjectName: 'Anatomia', left: 0, voice: { seed: 1 } });
+    expect(all).toMatchObject({ mood: 'success', text: 'Super! Anatomia: wszystkie nieobecności odrobione. Dobra robota.' });
+  });
+});

@@ -26,14 +26,19 @@ describe('Kostek – teksty', () => {
     expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 z 1, do odrobienia: 2.')).toBe(true);
   });
 
-  it('gdy wszystko idzie zwyczajnie – Kostek milczy', () => {
-    const s = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(100)]);
-    expect(subjectLine('Anatomia', s)).toBeNull();
+  it('gdy wszystko idzie zwyczajnie – Kostek jest i jest spokojny', () => {
+    const none = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], []);
+    expect(subjectLine('Anatomia', none)).toEqual({ mood: 'hello', text: 'Nie ma jeszcze wyników. Wpisz pierwszy, a ja policzę resztę.' });
+    const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(60, 38), a(20), a(20)]);
+    expect(subjectLine('Anatomia', ok)).toEqual({
+      mood: 'hello',
+      text: 'Brakuje 12 pkt, a zostały 2 zaliczenia. To średnio 30% z każdego. Spokojnie, idzie dobrze.',
+    });
   });
 
-  it('sukces – odhacza; żart najwyżej co trzeci raz', () => {
+  it('zaliczone – spokój; żart najwyżej co trzeci raz', () => {
     const s = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(10, 9)]);
-    expect(subjectLine('Biofizyka', s, { seed: 1 })).toEqual({ mood: 'success', text: 'Biofizyka: wyniki zaliczone. Odhaczam.' });
+    expect(subjectLine('Biofizyka', s, { seed: 1 })).toEqual({ mood: 'hello', text: 'Biofizyka: wszystko zaliczone. Możesz odetchnąć.' });
     expect(subjectLine('Biofizyka', s, { seed: 3 })?.text).toContain('Szkielet w pełni złożony.');
     expect([1, 2, 3, 4, 5, 6].filter((seed) => jokeTime({ seed })).length).toBe(2);
   });
@@ -70,6 +75,6 @@ describe('odrobione nieobecności', () => {
     });
     const after = summarizeSubject({ absenceLimit: 2, passPercent: 50 }, [{ madeUp: true }, { madeUp: true }], [a(100)]);
     expect(after.level).toBe('ok');
-    expect(subjectLine('Anatomia', after)).toBeNull();
+    expect(subjectLine('Anatomia', after).mood).toBe('hello');
   });
 });

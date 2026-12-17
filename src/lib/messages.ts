@@ -159,15 +159,12 @@ export function absenceSentence(a: AbsenceSummary): string | null {
 }
 
 /**
- * Komentarz Kostka na ekranie przedmiotu – tylko w ważnych momentach:
- * sukces (zaliczone) albo ostrzeżenie. Gdy wszystko idzie zwyczajnie – null (Kostek milczy).
+ * Komentarz Kostka na ekranie przedmiotu. Kostek jest zawsze na górze:
+ * gdy coś wymaga uwagi – konkret; gdy wszystko w porządku – spokojnie, bez fanfar
+ * (świętuje tylko w chwili wpisania wyniku albo odrobienia nieobecności).
  */
-export function subjectLine(subjectName: string, s: SubjectSummary, v?: Voice): KostekLine | null {
-  if (s.level === 'ok') {
-    if (s.scoreStatus !== 'passed') return null;
-    const joke = jokeTime(v) ? ' Szkielet w pełni złożony.' : '';
-    return { mood: 'success', text: `${subjectName}: wyniki zaliczone. Odhaczam.${joke}` };
-  }
+export function subjectLine(subjectName: string, s: SubjectSummary, v?: Voice): KostekLine {
+  if (s.level === 'ok') return { mood: 'hello', text: calmSentence(subjectName, s, v) };
 
   // Najpierw to, co poważniejsze. Przy ostrzeżeniach – same konkrety.
   const ptsLevel = pointsLevel(s.scoreStatus);
@@ -177,6 +174,20 @@ export function subjectLine(subjectName: string, s: SubjectSummary, v?: Voice): 
   // Tylko najważniejsza sprawa – reszta jest w podsumowaniu pod spodem (max 2 zdania).
   const text = [requiredSentence(s.required), ...parts].find(Boolean) ?? '';
   return { mood: 'warning', text };
+}
+
+/** Spokojne zdanie, gdy w przedmiocie wszystko w porządku. */
+function calmSentence(subjectName: string, s: SubjectSummary, v?: Voice): string {
+  const base = s.mode === 'grades' ? s.grades.status : s.points.status;
+  if (s.scoreStatus === 'passed') {
+    const joke = jokeTime(v) ? ' Szkielet w pełni złożony.' : '';
+    return `${subjectName}: wszystko zaliczone. Możesz odetchnąć.${joke}`;
+  }
+  if (base === 'passed' && s.required.pending.length > 0) {
+    return `Próg już masz. Zostało jeszcze obowiązkowe: ${joinPl(s.required.pending)}.`;
+  }
+  if (base === 'none') return 'Nie ma jeszcze wyników. Wpisz pierwszy, a ja policzę resztę.';
+  return `${scoreSentence(s)} Spokojnie, idzie dobrze.`;
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {
