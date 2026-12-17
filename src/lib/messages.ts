@@ -234,16 +234,16 @@ export function studyJoke(v: Voice | undefined, subjectName: string | null): str
     'Ja na kolokwium z kości mam łatwiej – ściągę noszę na sobie.',
     'Żyrafa ma tyle samo kręgów szyjnych co Ty. Ale nie musi znać ich nazw.',
     'Ponad połowa kości siedzi w rękach i stopach. Na kolokwium pytają też o resztę.',
-    'Kość gnykowa nie łączy się z żadną inną kością. Ty się połącz z atlasem.',
+    'Kość gnykowa nie łączy się z żadną inną kością. Ty się połącz z Bochenkiem.',
     'Rodzisz się z prawie 300 kośćmi, a kończysz z 206. Z materiałem na kolokwium jest dokładnie odwrotnie.',
     'Czaszka noworodka ma ciemiączka. Twoja wiedza też ma jeszcze luki, ale zdążą zarosnąć.',
     `Rano jesteś o około centymetr ${g(v, 'wyższa', 'wyższy')} niż wieczorem, bo krążki międzykręgowe się rozprężają. Na kolokwium idź rano.`,
     'Mam kość ogonową. Ogona brak. Ewolucja też czasem nie dowozi.',
+    'Bochenek sam się nie przeczyta. Sprawdzałem.',
   ];
   const general = [
     'Powtórka w kawałkach wchodzi lepiej niż w całości. Coś o tym wiem – też jestem z kawałków.',
     'Im wcześniej zaczniesz, tym mniej nocy zarwiesz. Mówię jako ktoś, kto nie ma powiek.',
-    'Atlas sam się nie przeczyta. Sprawdzałem.',
   ];
   return pickJoke(v, isAnatomy(subjectName) ? [...anat, ...general] : general);
 }
