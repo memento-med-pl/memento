@@ -96,3 +96,10 @@ describe('zakładka Nieobecności', () => {
     );
   });
 });
+
+describe('punkty – wszystko już się odbyło', () => {
+  it('nie mówi „w grze zostało tylko 0”', () => {
+    const p = summarizePoints([a(90, 36)], 60);
+    expect(pointsSentence(p)).toBe('Brakuje 18 pkt, a wszystkie zaliczenia już się odbyły. Trzeba zapytać o poprawę.');
+  });
+});

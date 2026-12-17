@@ -178,7 +178,8 @@ function Overview({ summary }: { summary: SubjectSummary }) {
             accessibilityLabel={`Punkty ${formatNumber(p.earned)} z ${formatNumber(p.total)}`}
           />
           <AppText variant="caption" style={{ color: captionColor }}>
-            Próg: {formatNumber(p.threshold)} pkt · do zdobycia jeszcze {formatNumber(p.remaining)} pkt
+            Próg: {formatNumber(p.threshold)} pkt ·{' '}
+            {p.remaining > 0 ? `do zdobycia jeszcze ${formatNumber(p.remaining)} pkt` : 'wszystkie zaliczenia już się odbyły'}
           </AppText>
           {required}
         </Card>
@@ -248,7 +249,12 @@ function AbsencesTab({
         />
       )}
 
-      {!adding && <KostekSays {...absencesTabLine(summarizeAbsences(subject.absences, subject.absenceLimit))} size={56} essential={subject.absences.length === 0} />}
+      {/* zwykła podpowiedź – Kostek jest już na górze ekranu, drugi raz go nie pokazujemy */}
+      {!adding && (
+        <AppText variant="label" tone="muted" className="px-1">
+          {absencesTabLine(summarizeAbsences(subject.absences, subject.absenceLimit)).text}
+        </AppText>
+      )}
 
       {subject.absences.map((a) => (
         <Card key={a.id} className="flex-row items-center gap-2 rounded-item py-2 pl-2 pr-1">

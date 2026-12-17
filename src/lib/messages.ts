@@ -89,7 +89,9 @@ export function pointsSentence(p: PointsSummary): string {
     case 'passed':
       return `Punkty zaliczone: ${e} z ${t} potrzebnych.`;
     case 'impossible':
-      return `Brakuje ${formatNumber(p.missing)} pkt, a w grze zostało tylko ${formatNumber(p.remaining)}. Trzeba zapytać o poprawę.`;
+      return p.remaining > 0
+        ? `Brakuje ${formatNumber(p.missing)} pkt, a w grze zostało tylko ${formatNumber(p.remaining)}. Trzeba zapytać o poprawę.`
+        : `Brakuje ${formatNumber(p.missing)} pkt, a wszystkie zaliczenia już się odbyły. Trzeba zapytać o poprawę.`;
     default: {
       if (p.pendingCount === 1) {
         return `Brakuje ${formatNumber(p.missing)} pkt, a zostało jedno zaliczenie. Potrzeba z niego ${formatNumber(Math.ceil(p.neededPercent ?? 0))}%.`;
