@@ -15,7 +15,10 @@ import { deleteEvent, getEvent } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { formatDateWithWeekday } from '@/lib/dates';
-import { EVENT_TYPES, countdown, reminderSentence } from '@/lib/events';
+import { EVENT_TYPES, countdown } from '@/lib/events';
+import { retakePending } from '@/lib/calc';
+import { testLine } from '@/lib/today';
+import { useVoice } from '@/hooks/useVoice';
 import type { KostekMood } from '@/lib/messages';
 import { neededFor } from '@/lib/need';
 import { pluralPl } from '@/lib/plural';
@@ -25,6 +28,7 @@ import { useColors } from '@/theme/colors';
 export function EventDetailScreen({ id }: { id: number }) {
   const { data: event, loading } = useLiveQuery(() => getEvent(id), [id]);
   const { data: subjects } = useLiveQuery(listSubjectsWithData);
+  const voice = useVoice();
 
   if (!event) {
     return (
@@ -46,11 +50,14 @@ export function EventDetailScreen({ id }: { id: number }) {
   if (cd.days < 0 && assessment && assessment.score === null) {
     kostek = { mood: 'hello', text: 'Jak poszło? Wpisz wynik poniżej, a ja przeliczę resztę.' };
   } else if (t.isTest && cd.days >= 0 && cd.days <= 7) {
-    const base = reminderSentence(event, subject?.name ?? null);
-    kostek = {
-      mood: 'study',
-      text: cd.days === 0 ? base : cd.days === 1 ? `${base} Powtórka dziś wieczorem?` : `${base} Dobry moment, żeby zacząć.`,
-    };
+    kostek = testLine({
+      event,
+      subjectName: subject?.name ?? null,
+      days: cd.days,
+      hour: new Date().getHours(),
+      voice,
+      retakeOf: assessment && retakePending(assessment) ? assessment.name : null,
+    });
   }
 
   const headline =

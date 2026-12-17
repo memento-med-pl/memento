@@ -16,14 +16,14 @@ describe('Kostek – teksty', () => {
 
   it('zaokrągla potrzebny procent w górę', () => {
     const p = summarizePoints([a(30), a(0, 0)], 33.4); // brakuje 10,02 z 30 → 33,4%
-    expect(pointsSentence(p)).toContain('średnio 34%');
+    expect(pointsSentence(p)).toBe('Brakuje 10,02 pkt, a zostało jedno zaliczenie. Potrzeba z niego 34%.');
   });
 
   it('przy ostrzeżeniu: konkret, bez żartu, nastrój „uwaga”', () => {
     const s = summarizeSubject({ absenceLimit: 1, passPercent: 50 }, [{ madeUp: false }, { madeUp: false }], [a(100)]);
     const line = subjectLine('Histologia', s, { seed: 3 });
     expect(line?.mood).toBe('warning');
-    expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 z 1, do odrobienia: 2.')).toBe(true);
+    expect(line?.text.startsWith('Limit nieobecności przekroczony: 2 przy limicie 1, do odrobienia: 2.')).toBe(true);
   });
 
   it('gdy wszystko idzie zwyczajnie – Kostek jest i jest spokojny', () => {
@@ -32,14 +32,17 @@ describe('Kostek – teksty', () => {
     const ok = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(60, 38), a(20), a(20)]);
     expect(subjectLine('Anatomia', ok)).toEqual({
       mood: 'hello',
-      text: 'Brakuje 12 pkt, a zostały 2 zaliczenia. To średnio 30% z każdego. Spokojnie, idzie dobrze.',
+      text: 'Do progu zostało 12 pkt, czyli średnio 30% z każdego zaliczenia. Spokojnie, idzie dobrze.',
     });
   });
 
   it('zaliczone – spokój; żart najwyżej co trzeci raz', () => {
     const s = summarizeSubject({ absenceLimit: 3, passPercent: 50 }, [], [a(10, 9)]);
     expect(subjectLine('Biofizyka', s, { seed: 1 })).toEqual({ mood: 'hello', text: 'Biofizyka: wszystko zaliczone. Możesz odetchnąć.' });
-    expect(subjectLine('Biofizyka', s, { seed: 3 })?.text).toContain('Szkielet w pełni złożony.');
+    expect(subjectLine('Biofizyka', s, { seed: 3 })?.text).toMatch(/Możesz odetchnąć\. (Możesz już zapomnieć|Odłożone na półkę)/);
+    // żarty anatomiczne tylko przy anatomii
+    const anat = [3, 6, 9, 12].map((seed) => subjectLine('Anatomia', s, { seed }).text);
+    expect(anat.some((t) => t.includes('Szkielet w pełni złożony.'))).toBe(true);
     expect([1, 2, 3, 4, 5, 6].filter((seed) => jokeTime({ seed })).length).toBe(2);
   });
 
@@ -76,5 +79,20 @@ describe('odrobione nieobecności', () => {
     const after = summarizeSubject({ absenceLimit: 2, passPercent: 50 }, [{ madeUp: true }, { madeUp: true }], [a(100)]);
     expect(after.level).toBe('ok');
     expect(subjectLine('Anatomia', after).mood).toBe('hello');
+  });
+});
+
+describe('zakładka Nieobecności', () => {
+  const { absencesTabLine } = require('../messages');
+  const { summarizeAbsences } = require('../calc');
+  it('zapas / limit wykorzystany / przekroczony', () => {
+    expect(absencesTabLine(summarizeAbsences([], 2)).text).toBe('Brak nieobecności. Tak trzymaj.');
+    expect(absencesTabLine(summarizeAbsences([{ madeUp: false }], 2)).text).toBe('1 z 2 dopuszczalnych. Jest jeszcze zapas.');
+    expect(absencesTabLine(summarizeAbsences([{ madeUp: false }, { madeUp: true }], 2)).text).toBe(
+      'Limit wykorzystany. Każda kolejna nieobecność będzie do odrobienia.',
+    );
+    expect(absencesTabLine(summarizeAbsences([{ madeUp: false }, { madeUp: true }, { madeUp: true }], 2)).text).toBe(
+      'Limit nieobecności przekroczony: 3 przy limicie 2, do odrobienia: 1. Trzeba porozmawiać z prowadzącym.',
+    );
   });
 });

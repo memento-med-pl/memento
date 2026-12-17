@@ -22,7 +22,8 @@ import { PASS_GRADE, type Level } from './types';
  */
 export type KostekMood = 'hello' | 'success' | 'warning' | 'study' | 'sleep';
 
-export type KostekLine = { mood: KostekMood; text: string };
+/** `strong` – opcjonalna druga linia, pogrubiona (np. najpilniejsza sprawa). */
+export type KostekLine = { mood: KostekMood; text: string; strong?: string };
 
 /** Forma, w jakiej Kostek się zwraca: żeńska albo męska. */
 export type AddressForm = 'f' | 'm';
@@ -90,6 +91,9 @@ export function pointsSentence(p: PointsSummary): string {
     case 'impossible':
       return `Brakuje ${formatNumber(p.missing)} pkt, a w grze zostało tylko ${formatNumber(p.remaining)}. Trzeba zapytać o poprawę.`;
     default: {
+      if (p.pendingCount === 1) {
+        return `Brakuje ${formatNumber(p.missing)} pkt, a zostało jedno zaliczenie. Potrzeba z niego ${formatNumber(Math.ceil(p.neededPercent ?? 0))}%.`;
+      }
       const left = countPl(p.pendingCount, 'zaliczenie', 'zaliczenia', 'zaliczeń');
       return `Brakuje ${formatNumber(p.missing)} pkt, a ${pluralPl(p.pendingCount, 'zostało', 'zostały', 'zostało')} ${left}. To średnio ${formatNumber(
         Math.ceil(p.neededPercent ?? 0),
@@ -147,7 +151,7 @@ export function requiredSentence(r: RequiredSummary): string | null {
 export function absenceSentence(a: AbsenceSummary): string | null {
   if (a.notMadeUp === 0) return null;
   if (a.count > a.limit) {
-    return `Limit nieobecności przekroczony: ${a.count} z ${a.limit}, do odrobienia: ${a.notMadeUp}. Trzeba porozmawiać z prowadzącym.`;
+    return `Limit nieobecności przekroczony: ${a.count} przy limicie ${a.limit}, do odrobienia: ${a.notMadeUp}. Trzeba porozmawiać z prowadzącym.`;
   }
   if (a.count > 0 && a.count >= a.limit && a.notMadeUp > 0) {
     return `Limit nieobecności wykorzystany (${a.count} z ${a.limit}), do odrobienia: ${a.notMadeUp}. Sprawdź zasady odrabiania.`;
@@ -180,14 +184,101 @@ export function subjectLine(subjectName: string, s: SubjectSummary, v?: Voice): 
 function calmSentence(subjectName: string, s: SubjectSummary, v?: Voice): string {
   const base = s.mode === 'grades' ? s.grades.status : s.points.status;
   if (s.scoreStatus === 'passed') {
-    const joke = jokeTime(v) ? ' Szkielet w pełni złożony.' : '';
+    const joke = jokeTime(v) ? ` ${subjectPassedJoke(v, subjectName)}` : '';
     return `${subjectName}: wszystko zaliczone. Możesz odetchnąć.${joke}`;
   }
-  if (base === 'passed' && s.required.pending.length > 0) {
-    return `Próg już masz. Zostało jeszcze obowiązkowe: ${joinPl(s.required.pending)}.`;
-  }
+  if (base === 'passed' && s.required.pending.length > 0) return `Próg już masz. ${requiredPendingSentence(s.required.pending)}`;
   if (base === 'none') return 'Nie ma jeszcze wyników. Wpisz pierwszy, a ja policzę resztę.';
-  return `${scoreSentence(s)} Spokojnie, idzie dobrze.`;
+  const calm = 'Spokojnie, idzie dobrze.';
+  if (s.mode === 'grades') {
+    const gs = s.grades;
+    if (gs.pendingCount <= 1) return `${gradesSentence(gs)} ${calm}`;
+    const head = gs.average !== null ? `Średnia ${formatNumber(gs.average)}. Z` : 'Z';
+    const left = countPl(gs.pendingCount, 'pozostałej oceny', 'pozostałych ocen', 'pozostałych ocen');
+    return `${head} ${left} ${neededGradeLabel(gs.neededAverage ?? 0, true)}. ${calm}`;
+  }
+  const p = s.points;
+  const pct = formatNumber(Math.ceil(p.neededPercent ?? 0));
+  return p.pendingCount === 1
+    ? `Do progu zostało ${formatNumber(p.missing)} pkt, czyli ${pct}% z ostatniego zaliczenia. ${calm}`
+    : `Do progu zostało ${formatNumber(p.missing)} pkt, czyli średnio ${pct}% z każdego zaliczenia. ${calm}`;
+}
+
+/** „Zostało jeszcze obowiązkowe: Kolokwium 3.” / „Zostały jeszcze obowiązkowe: Kolokwium 3 i Egzamin.” */
+export function requiredPendingSentence(names: string[]): string {
+  return `${names.length === 1 ? 'Zostało' : 'Zostały'} jeszcze obowiązkowe: ${joinPl(names)}.`;
+}
+
+/** Czy przedmiot to anatomia – wtedy Kostek ma też żarty anatomiczne. */
+export function isAnatomy(subjectName: string | null | undefined): boolean {
+  return /anatom/i.test(subjectName ?? '');
+}
+
+/** Wybór żartu: inna kolejka niż jokeTime, żeby nie wypadał wciąż ten sam. */
+function pickJoke<T>(v: Voice | undefined, pool: T[]): T {
+  return pool[Math.floor(Math.abs(v?.seed ?? 0) / 3) % pool.length];
+}
+
+/** Dopisek przy zaliczonym przedmiocie [33]. */
+export function subjectPassedJoke(v: Voice | undefined, subjectName: string): string {
+  const anat = ['Szkielet w pełni złożony.', 'Rzepka to największa kość trzeszczkowa. Trzeszczy, ale działa. Jak Ty w sesji.'];
+  const general = ['Możesz już zapomnieć. A nie, czekaj – to medycyna. Do LEK-u.', 'Odłożone na półkę. Na razie.'];
+  return pickJoke(v, isAnatomy(subjectName) ? [...anat, ...general] : general);
+}
+
+/** Żarty przy nauce do sprawdzianu [9]. Anatomiczne tylko przy anatomii. */
+export function studyJoke(v: Voice | undefined, subjectName: string | null): string {
+  const anat = [
+    'Ja na kolokwium z kości mam łatwiej – ściągę noszę na sobie.',
+    'Żyrafa ma tyle samo kręgów szyjnych co Ty. Ale nie musi znać ich nazw.',
+    'Ponad połowa kości siedzi w rękach i stopach. Na kolokwium pytają też o resztę.',
+    'Kość gnykowa nie łączy się z żadną inną kością. Ty się połącz z atlasem.',
+    'Rodzisz się z prawie 300 kośćmi, a kończysz z 206. Z materiałem na kolokwium jest dokładnie odwrotnie.',
+    'Czaszka noworodka ma ciemiączka. Twoja wiedza też ma jeszcze luki, ale zdążą zarosnąć.',
+    `Rano jesteś o około centymetr ${g(v, 'wyższa', 'wyższy')} niż wieczorem, bo krążki międzykręgowe się rozprężają. Na kolokwium idź rano.`,
+    'Mam kość ogonową. Ogona brak. Ewolucja też czasem nie dowozi.',
+  ];
+  const general = [
+    'Powtórka w kawałkach wchodzi lepiej niż w całości. Coś o tym wiem – też jestem z kawałków.',
+    'Im wcześniej zaczniesz, tym mniej nocy zarwiesz. Mówię jako ktoś, kto nie ma powiek.',
+    'Atlas sam się nie przeczyta. Sprawdzałem.',
+  ];
+  return pickJoke(v, isAnatomy(subjectName) ? [...anat, ...general] : general);
+}
+
+/** Żarty przy wolnym tygodniu [14]/[43]. */
+export const SLEEP_JOKES = [
+  'Wolne od zaliczeń. Na medycynie to rzadki okaz – wykorzystaj.',
+  'Wolne. Szpik pracuje dalej, Ty nie musisz.',
+  'Nic na horyzoncie. Ja też idę spać.',
+  'Wolne. Ja poleżę jak w prosektorium.',
+];
+export const QUIET_WEEK = 'W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.';
+
+export function sleepJoke(v: Voice | undefined): string {
+  return pickJoke(v, SLEEP_JOKES);
+}
+
+/** „zaliczona” / „zaliczony” / „zaliczone” – zgodnie z pierwszym słowem nazwy przedmiotu. */
+export function passedAdjective(subjectName: string): string {
+  const first = subjectName.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  if (first.endsWith('a')) return 'zaliczona';
+  if (/[eoiy]$/.test(first)) return 'zaliczone';
+  return 'zaliczony';
+}
+
+/** Zakładka „Nieobecności” [34]–[34c]. */
+export function absencesTabLine(a: AbsenceSummary): KostekLine {
+  if (a.count === 0) return { mood: 'success', text: 'Brak nieobecności. Tak trzymaj.' };
+  if (a.count > a.limit) {
+    return a.notMadeUp > 0
+      ? { mood: 'warning', text: absenceSentence(a) ?? '' }
+      : { mood: 'hello', text: `${a.count} przy limicie ${a.limit} – wszystko odrobione.` };
+  }
+  if (a.count === a.limit) {
+    return { mood: a.notMadeUp > 0 ? 'warning' : 'hello', text: 'Limit wykorzystany. Każda kolejna nieobecność będzie do odrobienia.' };
+  }
+  return { mood: 'hello', text: `${a.count} z ${a.limit} dopuszczalnych. Jest jeszcze zapas.` };
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -205,5 +296,5 @@ export const KOSTEK_TEXT = {
   install: 'Cześć. Dodaj mnie do ekranu początkowego – wtedy działam jak zwykła aplikacja, także bez internetu.',
   noSubjects: 'Nie ma jeszcze żadnych przedmiotów. Dodaj pierwszy, a ja zajmę się liczeniem.',
   noAbsences: 'Brak nieobecności. Tak trzymaj.',
-  emptyCalendar: 'Kalendarz pusty. Dodaj pierwsze kolokwium albo egzamin, a przypomnę Ci o nich.',
+  emptyCalendar: 'Kalendarz pusty. Dodaj pierwsze kolokwium albo egzamin, a będę ich pilnował.',
 };

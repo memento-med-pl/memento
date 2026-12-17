@@ -23,7 +23,6 @@ import { Stepper } from '@/components/ui/Stepper';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextField } from '@/components/ui/TextField';
 import {
-  addAbsence,
   addAssessment,
   deleteAbsence,
   deleteAssessment,
@@ -36,11 +35,11 @@ import {
 import { listEvents } from '@/db/calendar';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useVoice } from '@/hooks/useVoice';
-import { effectiveScore, formatNumber, gradeFraction, summarizeSubject, type SubjectSummary } from '@/lib/calc';
+import { effectiveScore, formatNumber, gradeFraction, summarizeAbsences, summarizeSubject, type SubjectSummary } from '@/lib/calc';
 import { formatDateWithWeekday, todayISO } from '@/lib/dates';
-import { KOSTEK_TEXT, subjectLine } from '@/lib/messages';
+import { absencesTabLine, subjectLine } from '@/lib/messages';
 import { MAX_GRADE, type Assessment, type GradingMode } from '@/lib/types';
-import { markAbsenceMadeUp } from '@/services/scoring';
+import { markAbsenceMadeUp, recordAbsence } from '@/services/scoring';
 import { useColors } from '@/theme/colors';
 import { enterUp } from '@/theme/motion';
 
@@ -82,7 +81,7 @@ export function SubjectDetailScreen({
   return (
     <View className="flex-1">
       <Screen header={<ScreenHeader large title={subject.name} right={<StatusPill level={summary.level} />} />}>
-        <KostekSays mood={line.mood} text={line.text} size={60} />
+        <KostekSays mood={line.mood} text={line.text} strong={line.strong} size={60} />
         <Overview summary={summary} />
         <SegmentedControl
           value={tab}
@@ -217,7 +216,7 @@ function AbsencesTab({
   const [date, setDate] = useState(todayISO());
 
   async function confirmAdd() {
-    const newId = await addAbsence(subject.id, date);
+    const newId = await recordAbsence(subject, date);
     setAdding(false);
     snack.show(`Dodano nieobecność: ${formatDateWithWeekday(date)}`, 'Cofnij', () => deleteAbsence(newId));
   }
@@ -249,9 +248,7 @@ function AbsencesTab({
         />
       )}
 
-      {subject.absences.length === 0 && !adding && (
-        <KostekSays mood="success" text={KOSTEK_TEXT.noAbsences} size={56} essential />
-      )}
+      {!adding && <KostekSays {...absencesTabLine(summarizeAbsences(subject.absences, subject.absenceLimit))} size={56} essential={subject.absences.length === 0} />}
 
       {subject.absences.map((a) => (
         <Card key={a.id} className="flex-row items-center gap-2 rounded-item py-2 pl-2 pr-1">

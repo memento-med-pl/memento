@@ -2,15 +2,64 @@
 
 import { effectiveScore, formatNumber, retakePending, type SubjectSummary } from './calc';
 import { formatDateWithWeekday } from './dates';
-import { eventPhrase, isTest, type CalendarEvent } from './events';
-import { jokeTime, neededGradeLabel, pick, type KostekLine, type Voice } from './messages';
+import { eventPhrase, isTest, subjectGenitive, zPreposition, type CalendarEvent } from './events';
+import {
+  QUIET_WEEK,
+  g,
+  joinPl,
+  jokeTime,
+  neededGradeLabel,
+  pick,
+  sleepJoke,
+  studyJoke,
+  type KostekLine,
+  type Voice,
+} from './messages';
 import { countPl } from './plural';
 import type { Assessment, Level } from './types';
 
-export function greeting(hour: number, name?: string | null): string {
+export function greeting(hour: number, name?: string | null, v?: Voice): string {
   const n = name?.trim();
+  const night = !(hour >= 5 && hour < 23);
+  if (night && jokeTime(v)) return n ? `Hej, ${n}, nocna zmiana?` : 'Hej, nocna zmiana?';
   const hello = hour >= 5 && hour < 12 ? 'Dzień dobry' : hour >= 12 && hour < 18 ? 'Cześć' : hour >= 18 && hour < 23 ? 'Dobry wieczór' : 'Hej';
   return n ? `${hello}, ${n}.` : `${hello}.`;
+}
+
+/**
+ * Co Kostek mówi o zbliżającym się sprawdzianie [4], [5], [8], [9] – na ekranie Dziś i w szczegółach wpisu.
+ * `retakeOf` – nazwa pozycji, jeśli to termin poprawki.
+ */
+export function testLine(input: {
+  event: CalendarEvent;
+  subjectName: string | null;
+  days: number;
+  hour: number;
+  voice?: Voice;
+  retakeOf?: string | null;
+}): KostekLine {
+  const { event, subjectName, days, hour, voice: v } = input;
+  const what = eventPhrase(event, subjectName);
+  if (days === 0) {
+    return { mood: 'study', text: `Dziś ${what}. ${jokeTime(v) ? 'Trzymam kciuki. Wszystkimi paliczkami.' : 'Powodzenia.'}` };
+  }
+  if (days === 1) {
+    if (hour >= 23 || hour < 5) {
+      const lines = [
+        `Jutro ${what}. Ja nie mam mózgu, więc nie muszę spać. Ty masz – idź spać.`,
+        `Jutro ${what}. Sen też jest częścią powtórki. To w nocy mózg zapisuje to, czego się ${g(v, 'nauczyłaś', 'nauczyłeś')}.`,
+      ];
+      return { mood: 'sleep', text: pick(v, lines) };
+    }
+    return { mood: 'study', text: `Jutro ${what}. ${jokeTime(v) ? 'Powtórka wieczorem, sen w nocy. W tej kolejności.' : 'Powtórka dziś wieczorem?'}` };
+  }
+  const when = days === 2 ? 'Pojutrze' : days === 7 ? 'Za tydzień' : `Za ${countPl(days, 'dzień', 'dni', 'dni')}`;
+  if (input.retakeOf) {
+    const gen = subjectName ? subjectGenitive(subjectName) : null;
+    const from = gen ? ` ${zPreposition(gen)} ${gen}` : '';
+    return { mood: 'study', text: `${when} poprawka: ${input.retakeOf}${from}. To ważne podejście – zacznij powtórkę już dziś.` };
+  }
+  return { mood: 'study', text: `${when} ${what}. ${jokeTime(v) ? studyJoke(v, subjectName) : 'Dobry moment, żeby zacząć.'}` };
 }
 
 export type TodoItem = { key: string; subjectId: number; text: string; level: Level };
@@ -29,7 +78,7 @@ export function todoItems(
       out.push({
         key: `${s.id}-retake-${a.id}`,
         subjectId: s.id,
-        text: `${s.name}: poprawka – ${a.name} (wcześniej ${formatNumber(effectiveScore(a) ?? 0)})`,
+        text: `${s.name}: poprawka – ${a.name} (${retakeEarlier(a, sum.mode)})`,
         level: 'warning',
       });
     }
@@ -67,17 +116,13 @@ export function todoItems(
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-/** Fakty anatomiczne do żartów przy nauce – muszą być prawdziwe. */
-const STUDY_FACTS = [
-  'Stopa ma 26 kości. Na kolokwium trzeba znać wszystkie.',
-  'Dłoń ma 27 kości. Powtórka ma ich mniej.',
-  'Najmniejsza kość to strzemiączko. Najmniejsza powtórka też się liczy.',
-];
-
-const SLEEP_LINES = [
-  'W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.',
-  'Nic na horyzoncie. Ja też idę spać.',
-];
+/** „pierwsze podejście: 8/20 pkt” albo „najlepsze podejście: …”, gdy było ich kilka. */
+function retakeEarlier(a: Assessment, mode: SubjectSummary['mode']): string {
+  const one = a.previousScores.length === 1;
+  const v = one ? a.previousScores[0] : (effectiveScore(a) ?? 0);
+  const shown = mode === 'grades' ? formatNumber(v) : `${formatNumber(v)}/${formatNumber(a.maxPoints)} pkt`;
+  return `${one ? 'pierwsze' : 'najlepsze'} podejście: ${shown}`;
+}
 
 export type NextTest = { event: CalendarEvent; subjectName: string | null; days: number };
 
@@ -93,38 +138,43 @@ export function todayLine(input: {
   subjectName: (id: number | null) => string | null;
   /** Ile jest przedmiotów i czy wszystkie są już zaliczone. */
   subjects: { count: number; allPassed: boolean };
+  /** Pierwszy raz widać „wszystko zaliczone” – wtedy Kostek świętuje. */
+  celebrate?: boolean;
+  /** Nazwa pozycji, jeśli wpis to termin poprawki. */
+  retakeOf?: (e: CalendarEvent) => string | null;
 }): KostekLine {
   const v = input.voice;
-  const hi = greeting(input.hour, v?.name);
+  const hi = greeting(input.hour, v?.name, v);
   const phrase = (e: CalendarEvent) => eventPhrase(e, input.subjectName(e.subjectId));
+  const test = (e: CalendarEvent, days: number) =>
+    testLine({ event: e, subjectName: input.subjectName(e.subjectId), days, hour: input.hour, voice: v, retakeOf: input.retakeOf?.(e) });
 
-  const testToday = input.today.find((e) => isTest(e.type));
-  if (testToday) return { mood: 'study', text: `Dziś ${phrase(testToday)}. Powodzenia.` };
+  const testsToday = input.today.filter((e) => isTest(e.type));
+  if (testsToday.length > 1) {
+    const n = countPl(testsToday.length, 'sprawdzian', 'sprawdziany', 'sprawdzianów');
+    return { mood: 'study', text: `Dziś ${n}: ${joinPl(testsToday.map(phrase))}. Powodzenia.` };
+  }
+  if (testsToday.length === 1) return test(testsToday[0], 0);
 
   const testTomorrow = input.tomorrow.find((e) => isTest(e.type));
-  if (testTomorrow) return { mood: 'study', text: `Jutro ${phrase(testTomorrow)}. Powtórka dziś wieczorem?` };
+  if (testTomorrow) return test(testTomorrow, 1);
 
   // Sprawy do załatwienia – liczba zgadza się z listą „Do zrobienia”.
   if (input.todo.length > 0) {
     const top = input.todo[0].text;
-    return {
-      mood: 'warning',
-      text:
-        input.todo.length === 1
-          ? `${top}. Szczegóły niżej.`
-          : `${countPl(input.todo.length, 'sprawa', 'sprawy', 'spraw')} do ogarnięcia. Najpilniejsza – ${top}.`,
-    };
+    return input.todo.length === 1
+      ? { mood: 'warning', text: `${top}. Szczegóły niżej.` }
+      : { mood: 'warning', text: `${countPl(input.todo.length, 'sprawa', 'sprawy', 'spraw')} do ogarnięcia. Najpilniejsza:`, strong: top };
   }
 
   const next = input.next;
-  if (next && next.days <= 7) {
-    const when = next.days === 7 ? 'Za tydzień' : `Za ${countPl(next.days, 'dzień', 'dni', 'dni')}`;
-    const tail = jokeTime(v) ? ` ${pick(v, STUDY_FACTS)}` : ' Dobry moment, żeby zacząć.';
-    return { mood: 'study', text: `${when} ${phrase(next.event)}.${tail}` };
-  }
+  if (next && next.days <= 7) return test(next.event, next.days);
 
   if (input.subjects.count > 0 && input.subjects.allPassed) {
-    return { mood: 'hello', text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek – teraz spokojnie.' };
+    return {
+      mood: input.celebrate ? 'success' : 'hello',
+      text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek. Teraz możesz odpocząć.',
+    };
   }
 
   if (input.today.length > 0) {
@@ -138,7 +188,17 @@ export function todayLine(input: {
     };
   }
   if (input.subjects.count === 0) {
-    return { mood: 'hello', text: `${hi} Dodaj pierwszy przedmiot, a ja zajmę się liczeniem.` };
+    return {
+      mood: 'hello',
+      text: jokeTime(v)
+        ? `${hi} Nie mam mózgu, a i tak ogarnę cały Twój semestr. Dodaj pierwszy przedmiot.`
+        : `${hi} Dodaj pierwszy przedmiot, a ja zajmę się liczeniem.`,
+    };
   }
-  return { mood: 'sleep', text: jokeTime(v) ? SLEEP_LINES[1] : `${hi} ${SLEEP_LINES[0]}` };
+  return { mood: 'sleep', text: jokeTime(v) ? sleepJoke(v) : `${hi} Żadnych zaliczeń na horyzoncie. Odpocznij, kości też potrzebują regeneracji.` };
+}
+
+/** Pusty tydzień w kalendarzu [43]. */
+export function quietWeekText(v?: Voice): string {
+  return jokeTime(v) ? sleepJoke(v) : QUIET_WEEK;
 }

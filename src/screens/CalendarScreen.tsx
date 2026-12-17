@@ -15,9 +15,11 @@ import { listEvents } from '@/db/calendar';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useToday } from '@/hooks/useToday';
+import { useVoice } from '@/hooks/useVoice';
 import { addDays, formatDateWithWeekday, parseISODate } from '@/lib/dates';
 import { EVENT_TYPES, compareEvents, groupUpcoming, type CalendarEvent } from '@/lib/events';
 import { KOSTEK_TEXT } from '@/lib/messages';
+import { quietWeekText } from '@/lib/today';
 import { enterUp } from '@/theme/motion';
 
 type Mode = 'upcoming' | 'month';
@@ -61,6 +63,7 @@ export function CalendarScreen() {
   const dayEvents = all.filter((e) => e.date === selected).sort(compareEvents);
 
   // Kostek odzywa się tylko przy pustym kalendarzu albo gdy w najbliższym tygodniu nic nie ma.
+  const voice = useVoice();
   const weekEnd = addDays(today, 7);
   const quietWeek = !all.some((e) => e.date >= today && e.date <= weekEnd);
   const kostek = !events
@@ -68,7 +71,7 @@ export function CalendarScreen() {
     : all.length === 0
       ? { mood: 'hello' as const, text: KOSTEK_TEXT.emptyCalendar, essential: true }
       : quietWeek
-        ? { mood: 'sleep' as const, text: 'W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.', essential: false }
+        ? { mood: 'sleep' as const, text: quietWeekText(voice), essential: false }
         : null;
 
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });

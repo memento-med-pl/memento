@@ -25,6 +25,8 @@ export type AppSettings = {
   kostekMode: KostekMode;
   /** Forma, w jakiej Kostek się zwraca: f – żeńska, m – męska. */
   addressForm: AddressForm;
+  /** Czy Kostek już świętował „wszystko zaliczone” (potem jest po prostu spokojny). */
+  allPassedCelebrated: boolean;
 };
 
 export type KostekMode = 'full' | 'icon' | 'off';
@@ -54,6 +56,7 @@ export function emptyData(): AppData {
       kostekAccessory: null,
       kostekMode: 'full',
       addressForm: 'f',
+      allPassedCelebrated: false,
     },
     subjects: [],
     absences: [],

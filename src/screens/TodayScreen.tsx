@@ -3,7 +3,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { DateTile, EventRow, NeedLine } from '@/components/calendar/EventRow';
@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { ProfileButton } from '@/components/ui/ProfileButton';
 import { Screen } from '@/components/ui/Screen';
 import { listEvents } from '@/db/calendar';
+import { updateSettings } from '@/db/settings';
 import { listSubjectsWithData } from '@/db/subjects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useAppSettings } from '@/hooks/useAppSettings';
@@ -87,6 +88,16 @@ export function TodayScreen() {
 
   // najbliższy sprawdzian w ogóle (do „Spokój w kalendarzu. Najbliższy termin: …”)
   const anyNext = nextTest(all, today, 120);
+  // „Wszystko zaliczone”: za pierwszym razem Kostek świętuje, potem jest po prostu spokojny.
+  const allPassed = summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok');
+  const celebrating = useRef(false);
+  if (settings && allPassed && !settings.allPassedCelebrated) celebrating.current = true;
+  if (!allPassed) celebrating.current = false;
+  useEffect(() => {
+    if (!settings || !subjects) return;
+    if (allPassed !== settings.allPassedCelebrated) updateSettings({ allPassedCelebrated: allPassed });
+  }, [allPassed, settings, subjects]);
+
   const line = todayLine({
     hour: new Date().getHours(),
     voice,
@@ -95,7 +106,12 @@ export function TodayScreen() {
     todo,
     next: anyNext ? { event: anyNext, subjectName: subjectName(anyNext.subjectId), days: countdown(anyNext.date, today).days } : null,
     subjectName,
-    subjects: { count: summaries.length, allPassed: summaries.length > 0 && summaries.every((x) => x.summary.scoreStatus === 'passed' && x.summary.level === 'ok') },
+    subjects: { count: summaries.length, allPassed },
+    celebrate: celebrating.current,
+    retakeOf: (e) => {
+      const l = linked(e);
+      return l && retakePending(l.assessment) ? l.assessment.name : null;
+    },
   });
   const testNeed = test ? needOf(test) : null;
   const open = (e: CalendarEvent) => router.push({ pathname: '/event/[id]', params: { id: String(e.id) } });
@@ -116,7 +132,7 @@ export function TodayScreen() {
         </View>
       }
     >
-      <KostekSays mood={line.mood} text={line.text} size={80} />
+      <KostekSays mood={line.mood} text={line.text} strong={line.strong} size={80} />
 
       {test && (
         <Pressable

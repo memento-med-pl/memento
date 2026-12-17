@@ -17,6 +17,8 @@ describe('ekran Dziś', () => {
     expect(greeting(14)).toBe('Cześć.');
     expect(greeting(20, 'Ola')).toBe('Dobry wieczór, Ola.');
     expect(greeting(2, 'Ola')).toBe('Hej, Ola.');
+    expect(greeting(2, 'Ola', { seed: 3 })).toBe('Hej, Ola, nocna zmiana?');
+    expect(greeting(8, 'Ola', { seed: 3 })).toBe('Dzień dobry, Ola.');
   });
 
   it('lista do zrobienia: poprawki, nieobecności, zagrożenia – pilne na górze', () => {
@@ -26,7 +28,7 @@ describe('ekran Dziś', () => {
     expect(todo.map((t) => t.text)).toEqual([
       'Anatomia: Kolokwium 2 – do poprawy',
       'Anatomia: brakuje 15 pkt',
-      'Anatomia: poprawka – Kolokwium 3 (wcześniej 4)',
+      'Anatomia: poprawka – Kolokwium 3 (pierwsze podejście: 4/20 pkt)',
       'Anatomia: do odrobienia 1 nieobecność',
     ]);
   });
@@ -55,7 +57,18 @@ describe('ekran Dziś', () => {
     );
     const next = { event: ev({ date: '2026-12-20' }), subjectName: 'Anatomia', days: 4 };
     expect(todayLine({ ...base, next }).text).toBe('Za 4 dni kolokwium z anatomii. Dobry moment, żeby zacząć.');
-    expect(todayLine({ ...base, next: { ...next, days: 7 }, voice: { seed: 3 } }).text).toMatch(/^Za tydzień kolokwium z anatomii\. (Stopa|Dłoń|Najmniejsza)/);
+    expect(todayLine({ ...base, next: { ...next, days: 7 }, voice: { seed: 3 } }).text).toMatch(/^Za tydzień kolokwium z anatomii\. \S/);
+    expect(todayLine({ ...base, next: { ...next, days: 2 } }).text).toBe('Pojutrze kolokwium z anatomii. Dobry moment, żeby zacząć.');
+    expect(todayLine({ ...base, next, retakeOf: () => 'Kolokwium 2' }).text).toBe(
+      'Za 4 dni poprawka: Kolokwium 2 z anatomii. To ważne podejście – zacznij powtórkę już dziś.',
+    );
+    expect(todayLine({ ...base, today: [ev({}), ev({ id: 2, type: 'entry_test', subjectId: 1 })] }).text).toBe(
+      'Dziś 2 sprawdziany: kolokwium z anatomii i wejściówka z anatomii. Powodzenia.',
+    );
+    // późnym wieczorem przed sprawdzianem: idź spać
+    const late = todayLine({ ...base, hour: 23, tomorrow: [ev({})] });
+    expect(late.mood).toBe('sleep');
+    expect(late.text).toMatch(/^Jutro kolokwium z anatomii\. (Ja nie mam mózgu|Sen też)/);
   });
 
   it('uwaga: liczba spraw zgadza się z listą „Do zrobienia”', () => {
@@ -65,7 +78,8 @@ describe('ekran Dziś', () => {
     ];
     expect(todayLine({ ...base, todo })).toEqual({
       mood: 'warning',
-      text: '2 sprawy do ogarnięcia. Najpilniejsza – Biochemia: brakuje 35 pkt.',
+      text: '2 sprawy do ogarnięcia. Najpilniejsza:',
+      strong: 'Biochemia: brakuje 35 pkt',
     });
     expect(todayLine({ ...base, todo: [todo[1]] }).text).toBe('Anatomia: do odrobienia 1 nieobecność. Szczegóły niżej.');
   });
@@ -73,17 +87,16 @@ describe('ekran Dziś', () => {
   it('sen: brak terminów w najbliższym czasie', () => {
     expect(todayLine(base)).toEqual({
       mood: 'sleep',
-      text: 'Dzień dobry, Ola. W tym tygodniu żadnych zaliczeń. Odpocznij, kości też potrzebują regeneracji.',
+      text: 'Dzień dobry, Ola. Żadnych zaliczeń na horyzoncie. Odpocznij, kości też potrzebują regeneracji.',
     });
-    expect(todayLine({ ...base, voice: { seed: 3 } }).text).toBe('Nic na horyzoncie. Ja też idę spać.');
+    expect(todayLine({ ...base, voice: { seed: 3 } }).text).toMatch(/^(Wolne|Nic na horyzoncie)/);
     const far = { event: ev({ date: '2027-01-12' }), subjectName: 'Anatomia', days: 27 };
     expect(todayLine({ ...base, next: far }).text).toMatch(/^Dzień dobry, Ola\. Spokój w kalendarzu\. Najbliższy termin: kolokwium z anatomii, /);
   });
 
   it('sukces: wszystko zaliczone', () => {
-    expect(todayLine({ ...base, subjects: { count: 3, allPassed: true } })).toEqual({
-      mood: 'hello',
-      text: 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek – teraz spokojnie.',
-    });
+    const text = 'Wszystkie zaliczenia w semestrze odhaczone. Szacunek. Teraz możesz odpocząć.';
+    expect(todayLine({ ...base, subjects: { count: 3, allPassed: true }, celebrate: true })).toEqual({ mood: 'success', text });
+    expect(todayLine({ ...base, subjects: { count: 3, allPassed: true } })).toEqual({ mood: 'hello', text });
   });
 });

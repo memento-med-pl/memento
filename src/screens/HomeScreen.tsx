@@ -15,7 +15,8 @@ import { ProfileButton } from '@/components/ui/ProfileButton';
 import { Screen } from '@/components/ui/Screen';
 import { Snackbar, useSnackbar } from '@/components/ui/Snackbar';
 import { listEvents } from '@/db/calendar';
-import { addAbsence, deleteAbsence, listSubjectsWithData } from '@/db/subjects';
+import { deleteAbsence, listSubjectsWithData } from '@/db/subjects';
+import { recordAbsence } from '@/services/scoring';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useToday } from '@/hooks/useToday';
 import { summarizeSubject } from '@/lib/calc';
@@ -44,7 +45,9 @@ export function HomeScreen() {
   const countdowns = countdownEvents(events ?? [], today);
 
   async function quickAbsence(subjectId: number, subjectName: string) {
-    const id = await addAbsence(subjectId, todayISO());
+    const subject = subjects?.find((x) => x.id === subjectId);
+    if (!subject) return;
+    const id = await recordAbsence(subject, todayISO());
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     snack.show(`Dodano dzisiejszą nieobecność: ${subjectName}`, 'Cofnij', () => {
       deleteAbsence(id);

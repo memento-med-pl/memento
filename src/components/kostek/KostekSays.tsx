@@ -24,9 +24,12 @@ export function KostekSays({
   framing,
   essential = false,
   always = false,
+  strong,
 }: {
   mood: KostekMood;
   text: string;
+  /** Druga linia, pogrubiona (np. najpilniejsza sprawa). */
+  strong?: string;
   size?: number;
   /** column = Kostek nad dymkiem (np. ekran powitania) */
   layout?: 'row' | 'column';
@@ -44,7 +47,7 @@ export function KostekSays({
   if (mode !== 'full') {
     return essential ? (
       <AppText tone="muted" className="text-center">
-        {text}
+        {strong ? `${text} ${strong}` : text}
       </AppText>
     ) : null;
   }
@@ -62,13 +65,18 @@ export function KostekSays({
       >
         <Kostek mood={mood} size={size} framing={framing ?? (column ? 'full' : 'bust')} />
       </View>
-      <Animated.View key={text} entering={fadeIn} accessibilityLiveRegion="polite" className={column ? 'w-full gap-1' : 'flex-1 gap-1'}>
+      <Animated.View key={text + (strong ?? '')} entering={fadeIn} accessibilityLiveRegion="polite" className={column ? 'w-full gap-1' : 'flex-1 gap-1'}>
         <AppText variant="caption" weight="bold" className={column ? 'text-center' : ''} style={{ color: c.kostek.label }}>
           Kostek
         </AppText>
         <AppText variant="body" weight="semibold" className={column ? 'text-center' : ''} style={{ color: '#FFFFFF' }}>
           {text}
         </AppText>
+        {strong ? (
+          <AppText variant="body" weight="bold" className={column ? 'text-center' : ''} style={{ color: c.kostek.label }}>
+            {strong}
+          </AppText>
+        ) : null}
       </Animated.View>
     </View>
   );
